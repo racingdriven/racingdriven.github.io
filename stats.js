@@ -27,7 +27,7 @@ export function runEnd(meta, tiempo) {
 if (on) {
   const a = document.getElementById('aviso'), c = get('stats');
   document.getElementById('avSi').onclick = () => choose(true); document.getElementById('avNo').onclick = () => choose(false);
-  const b = document.getElementById('priv'); b.hidden = false; b.onclick = () => { a.hidden = false; document.getElementById('avNo').focus(); };
+  const b = document.getElementById('priv'); b.hidden = false; b.onclick = () => { a.hidden = false; document.getElementById('avSi').focus(); };
   if (c === 'si') enable(); else if (c !== 'no') a.hidden = false;
 }
 
