@@ -1,6 +1,6 @@
 # RacingDriven
 
-Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto) y el Nürburgring Nordschleife, con diez vehículos.
+Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto) el Nürburgring Nordschleife y un circuito de karting, con diez vehículos.
 
 **Jugar:** https://racingdriven.github.io/
 

@@ -94,11 +94,14 @@ export const CARS = {
 
 // En asfalto los coches de carreras van más bajos y duros
 // (los de calle ya vienen así; en grava se levantan y ablandan)
-export function tune(c, tar) { if (c.hyb && !tar) return { ...c, mu: c.muG, kf: 92000, kr: 104000, arbF: 26000, arbR: 15000, travel: .17, sag: .026, cg: c.cg + .06, clr: .150, bump: 4000, reb: 6200, ClF: c.ClF * .45, ClR: c.ClR * .45, aero: { CdA: 1.0, ClF: .7, ClR: .8 } }; if (c.road) return tar ? c : c.kart ? { ...c, mu: c.muG, kf: 17000, kr: 23000, arbF: 2500, arbR: 800, bump: 620, reb: 900, travel: .10, sag: .0185, cg: c.cg + .02, clr: .08, topV: [120] } : { ...c, mu: c.muG, kf: c.kf * .72, kr: c.kr * .72, arbF: c.arbF * .6, arbR: c.arbR * .6, travel: c.travel + .06, sag: c.sag * 1.39, cg: c.cg + .035, clr: c.clr + .045, bump: c.bump * .9, reb: c.reb * .85 }; return !tar ? c : { ...c, kf: c.kf * 1.75, kr: c.kr * 1.75, arbF: c.arbF * 1.6, arbR: c.arbR * 1.45, bump: c.bump * 1.25, reb: c.reb * 1.3, travel: c.travel * .78, sag: c.sag * .82, cg: c.cg - .045, shiftUp: c.shiftUp }; }
+export function tune(c, tar, ka) { if (ka && c.kart) return { ...c, ...KK };  if (c.hyb && !tar) return { ...c, mu: c.muG, kf: 92000, kr: 104000, arbF: 26000, arbR: 15000, travel: .17, sag: .026, cg: c.cg + .06, clr: .150, bump: 4000, reb: 6200, ClF: c.ClF * .45, ClR: c.ClR * .45, aero: { CdA: 1.0, ClF: .7, ClR: .8 } }; if (c.road) return tar ? c : c.kart ? { ...c, mu: c.muG, kf: 17000, kr: 23000, arbF: 2500, arbR: 800, bump: 620, reb: 900, travel: .10, sag: .0185, cg: c.cg + .02, clr: .08, topV: [120] } : { ...c, mu: c.muG, kf: c.kf * .72, kr: c.kr * .72, arbF: c.arbF * .6, arbR: c.arbR * .6, travel: c.travel + .06, sag: c.sag * 1.39, cg: c.cg + .035, clr: c.clr + .045, bump: c.bump * .9, reb: c.reb * .85 }; return !tar ? c : { ...c, kf: c.kf * 1.75, kr: c.kr * 1.75, arbF: c.arbF * 1.6, arbR: c.arbR * 1.45, bump: c.bump * 1.25, reb: c.reb * 1.3, travel: c.travel * .78, sag: c.sag * .82, cg: c.cg - .045, shiftUp: c.shiftUp }; }
+// puesta a punto del kart para circuito de karting: desarrollo corto, neumático blando, freno también delante
+export const KK = { topV: [100], mu: 1.42, lsdR: [10, .3], muR: 1.06, bal: .3, brake: 400, steer: 29, clr: .048, kb: 14 };
+export const KA = { mu: .90, br: .55, yr: .18 };
 const J_ = c => c.I[1];
 export class Car {
   constructor(spec, track, world) {
-    spec = tune(spec, track.es); this.c = spec; this.t = track; this.world = world; const c = spec;
+    spec = tune(spec, track.es, track.ka); this.c = spec; this.t = track; this.world = world; const c = spec;
     this.pos = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; // w en ejes locales
     this.R = new Float64Array(9); this.hint = -1;
     const a = c.wb * (1 - c.front), b = c.wb * c.front, W = c.mass * G;
@@ -146,7 +149,7 @@ export class Car {
     const vl = [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]], fwd = -vl[2], sp = Math.hypot(v[0], v[1], v[2]);
     this.fwd = fwd; this.speed = sp; const I = this.in;
     // --- dirección: la caída del avance (caster) alinea las ruedas con la velocidad
-    const beta = fwd > 4 ? Math.atan2(vl[0], fwd) : 0, mx = c.steer * Math.PI / 180, lim = I.kb ? Math.min(mx, c.wb * (c.hyb ? 11 * c.mu + .0045 * (c.ClF + c.ClR) / 5.1 * sp * sp : 11) / Math.max(9, sp * sp) + (c.split ? .17 : .15)) : mx * clamp(1.12 - sp / 62, .42, 1);
+    const beta = fwd > 4 ? Math.atan2(vl[0], fwd) : 0, mx = c.steer * Math.PI / 180, lim = I.kb ? Math.min(mx, c.wb * (c.hyb ? 11 * c.mu + .0045 * (c.ClF + c.ClR) / 5.1 * sp * sp : c.kb || 11) / Math.max(9, sp * sp) + (c.split ? .17 : .15)) : mx * clamp(1.12 - sp / 62, .42, 1);
     let tgt = I.steer * lim + clamp(beta, -.55, .55) * (this.assist.stab + (I.raw ? 0 : .42)) - clamp(w[1] * -.0, -.1, .1) + this.dmg.steer;
     tgt = clamp(tgt, -mx, mx); const rate = (I.raw ? 9 : 5.2) * dt; this.steer += clamp(tgt - this.steer, -rate, rate);
     // --- motor y caja
@@ -258,7 +261,7 @@ export class Car {
     // --- vuelo
     if (on === 0) { this.air += dt; this.airD += Math.hypot(v[0], v[2]) * dt; } else if (on >= 2 && this.air > 0) { if (this.air > .22) { this.lastJump = { t: this.air, d: this.airD, at: this.time }; this.ev.push(['jump', this.airD, this.air]); } this.air = 0; this.airD = 0; }
     const lo = t.relocate(p[0], p[2], this.hint, t._o); if (lo.cut) { if (lo.cut > 22) this.ev.push(['cut', lo.cut * 2]); lo.cut = 0; } this.hint = lo.i; this.s = lo.i < 0 ? this.s : lo.s; this.d = lo.d;
-    if (this.world) this.collide();
+    if (t.ka) t.collide(this); else if (this.world) this.collide();
   }
   hurt(i, a) { const h = this.wh[i]; h.bent = Math.min(1, h.bent + a); if (a > .16 && Math.random() < a) { if (h.flat < 1) this.ev.push(['puncture', i]); h.flat = 1; } this.dmg.steer = clamp(this.dmg.steer + (h.fr ? (i ? 1 : -1) * a * .05 : 0), -.1, .1); }
   bash(l, dv, n) { // golpe en punto local l, con cambio de velocidad dv (m/s)
@@ -314,6 +317,7 @@ export class Car {
 // Piloto automático: traza la carretera real con perfil de velocidad. Se usa para probar y para el modo demostración.
 export class Bot {
   constructor(car, track, skill = 1) {
+    if (track.ka) { this.initKa(car, track, skill); return; }
     this.car = car; this.t = track; const n = track.n, c = car.c, V = this.V = new Float64Array(n), kb = (track.es ? .93 : 1) * (c.bot ? c.bot[track.nu ? 2 : track.es ? 1 : 0] : 1) * (c.split === 1 ? .80 : c.split ? c.id === 'p205' ? (track.es ? .92 : .90) : c.id === 'impreza' && track.es ? .96 : 1 : .95), aLat = 9.3 * c.mu * skill * track.grip * kb, dec = 7.4 * skill * c.mu * track.grip * kb * (track.es ? .85 : 1);
     const soft = track.nu ? [] : track.es ? [[2270, 2335], [2990, 3045], [8300, 8378], [14470, 14515]] : [[9740, 9790], [17120, 17320]]; // tramos con muros o desniveles donde se guarda margen
     // trazada: usa el ancho interior en curvas
@@ -331,7 +335,25 @@ export class Bot {
       const px = k => X[k] + N[k * 2] * a[k], pz = k => Z[k] + N[k * 2 + 1] * a[k]; for (let it = 0; it < (S > 4 ? 260 : S > 1 ? 120 : 40); it++) for (let k = 2; k < m - 2; k++) { const gx = px(k - 2) - 4 * px(k - 1) - 4 * px(k + 1) + px(k + 2), gz = pz(k - 2) - 4 * pz(k - 1) - 4 * pz(k + 1) + pz(k + 2), bx = -gx / 6 - X[k], bz = -gz / 6 - Z[k], q = bx * N[k * 2] + bz * N[k * 2 + 1]; a[k] += (clamp(q, -w[k], w[k]) - a[k]) * 1.2; a[k] = clamp(a[k], -w[k], w[k]); } o = a; }
     for (let i = 0; i < n; i++) O[i] = o[Math.min(i, o.length - 1)];
   }
+  // circuito de karting: se trabaja con una vuelta cerrada a pasos de medio metro
+  initKa(car, t, skill) {
+    this.car = car; this.t = t; this.stuck = 0; const c = car.c, N = t.lapN, n = t.n, st = t.step, sk = c.kart ? KA.mu : c.hyb ? .80 : c.road ? .74 : c.split ? .72 : .64, aL = G * c.mu * t.grip * sk * skill, aB = aL * (c.kart ? KA.br : .62), aX = c.kart ? 4 : 5;
+    const m = N * 3, tr = { X: t.X, Z: t.Z, TX: t.TX, TZ: t.TZ, HW: t.HW }, o3 = new Float64Array(m), wd = i => Math.max(.25, t.HW[i] - c.W / 2 - (c.kart ? .22 : .30)); this.line.call({ t: tr }, o3, wd);
+    const O = this.O = new Float64Array(n), LX = this.LX = new Float64Array(n), LZ = this.LZ = new Float64Array(n), V = this.V = new Float64Array(n), K = this.K = new Float64Array(n); for (let i = 0; i < n; i++) { const o = O[i] = o3[N + i % N]; LX[i] = t.X[i] - t.TZ[i] * o; LZ[i] = t.Z[i] + t.TX[i] * o; }
+    const at = (A, i) => A[((i % N) + N) % N], q = c.kart ? 4 : 5, v = new Float64Array(N); for (let i = 0; i < N; i++) { const x1 = at(LX, i) - at(LX, i - q), z1 = at(LZ, i) - at(LZ, i - q), x2 = at(LX, i + q) - at(LX, i), z2 = at(LZ, i + q) - at(LZ, i), a = Math.hypot(x1, z1), b = Math.hypot(x2, z2), k = Math.asin(clamp((x1 * z2 - z1 * x2) / a / b, -1, 1)) / ((a + b) / 2); K[i] = k; v[i] = Math.min(Math.sqrt(aL / Math.max(Math.abs(k), 1e-3)), c.topV[c.topV.length - 1] / 3.6); }
+    for (let i = N * 2 - 1; i >= 0; i--) { const a = i % N, b = (i + 1) % N, g = Math.min(1, v[b] ** 2 * Math.abs(K[a]) / aL); v[a] = Math.min(v[a], Math.sqrt(v[b] ** 2 + 2 * st * aB * Math.sqrt(Math.max(.05, 1 - g * g)))); } for (let i = 0; i < n; i++) { V[i] = v[i % N]; K[i] = K[i % N]; }
+  }
+  driveKa(dt) {
+    const c = this.car, t = this.t, k = c.c, R = c.R, i = Math.max(0, c.hint), sp = Math.max(1.5, c.speed), la = k.kart ? 1.5 + sp * .24 : 2.6 + sp * .28, j = Math.min(t.n - 1, Math.round(i + la / t.step)), dx = this.LX[j] - c.pos[0], dz = this.LZ[j] - c.pos[2], D = Math.hypot(dx, dz), vx = c.v[0], vz = c.v[2], f = dx * -R[2] + dz * -R[8], r = dx * R[0] + dz * R[6];
+    const cr = c.speed > 3 ? (vx * dz - vz * dx) / (Math.hypot(vx, vz) * D) : r / Math.hypot(f, r), kr = 2 * cr / D, lim = k.steer * Math.PI / 180 * clamp(1.12 - c.speed / 62, .42, 1), bt = c.fwd > 3 ? Math.atan2(vx * R[0] + vz * R[6], c.fwd) : 0;
+    let s = (Math.atan(kr * k.wb) * 1.25 + (kr * sp + c.w[1]) * (k.kart ? KA.yr : .16) + bt * (k.kart ? .5 : .35)) / lim; { const m = (Math.atan(Math.min(Math.abs(kr), 1.25 * G * k.mu * t.grip / (sp * sp)) * k.wb) + .15) / lim; s = clamp(s, -m, m); } if (!c.on) s = 0; c.in.steer += clamp(clamp(s, -1, 1) - c.in.steer, -dt * 8, dt * 8);
+    const tv = this.V[Math.min(t.n - 1, i + Math.round(sp * .06 / t.step))], e = tv - c.speed; let T = clamp(e * .7 + .4, 0, 1), B = e < -.4 ? clamp(-e * .45, 0, 1) : 0; const g = Math.min(1, Math.abs(kr) * sp * sp / (G * k.mu * t.grip * .9)); T = Math.min(T, 1.12 - g * (k.kart ? .45 : .75)); const sl = Math.max(c.wh[2].sx, c.wh[3].sx, k.split ? c.wh[0].sx : 0); if (sl > .12) T *= clamp(1.35 - sl * 2.6, .15, 1); const be = Math.abs(bt); if (be > .12) T *= clamp(1 - (be - .12) * 3, .2, 1); if (be > .07) B *= clamp(1 - (be - .07) * 5, .1, 1);
+    // atascado contra algo: marcha atrás un momento
+    if (c.speed < .7 && c.time > (this.t0 ??= c.time) + 3) this.stuck += dt; else if (!(this.rv > 0)) this.stuck = 0; if (this.stuck > 1.1) { this.rv = 1.3; this.stuck = 0; } if (this.rv > 0) { this.rv -= dt; c.in.rev = true; if (c.gear !== -1) c.setGear(-1); T = .55; B = 0; c.in.steer = -Math.sign(cr || 1); } else if (c.in.rev) { c.in.rev = false; c.setGear(1); }
+    c.in.thr = T; c.in.brk = B; c.in.hb = 0;
+  }
   drive(dt) {
+    if (this.t.ka) { this.driveKa(dt); return; }
     const c = this.car, t = this.t, i = Math.max(0, c.hint), sp = Math.max(2, c.speed), la = clamp(4 + sp * .34, 6, 24) / 2, j = clamp(Math.round(i + la), 0, t.n - 1), dx = this.LX[j] - c.pos[0], dz = this.LZ[j] - c.pos[2], R = c.R;
     const f = dx * -R[2] + dz * -R[8], r = dx * R[0] + dz * R[6], vx = c.v[0], vz = c.v[2], cr = c.speed > 4 ? (vx * dz - vz * dx) / (Math.hypot(vx, vz) * Math.hypot(dx, dz)) : r / Math.hypot(f, r);
     const L = c.c.wb, D = Math.hypot(dx, dz), kReq = 2 * cr / D, mx = c.c.steer * Math.PI / 180, lim = mx * clamp(1.12 - c.speed / 62, .42, 1); const yr = -c.w[1], want = kReq * sp;
