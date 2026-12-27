@@ -1,0 +1,18 @@
+# RacingDriven
+
+Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto) y el Nürburgring Nordschleife, con diez vehículos.
+
+**Jugar:** https://racingdriven.github.io/
+
+Flechas o WASD para conducir, Espacio para el freno de mano, C cambia de cámara, arrastra con el ratón para ver el coche por fuera, R vuelve a la carretera y Esc pausa. También funciona con mando y en el móvil.
+
+La web se actualiza sola con cada cambio en la rama `main`. No hace falta compilar nada; para probarlo en local basta con servir esta carpeta, por ejemplo con `python3 -m http.server`.
+
+## Créditos
+
+- «WRC Toyota GR Yaris Rally1», de BOOST7; «1978 Lancia 037 Stradale», de DisneyCars, y «Porsche 919 Hybrid Evo», de Amerbiy (Sketchfab, CC BY 4.0), modificados para el juego.
+- Los demás modelos de coches, de sus respectivos autores.
+- Nordschleife: relieve, láser y ortofoto © GeoBasis-DE / LVermGeoRP (dl-de/by-2-0), con datos preparados por el proyecto [Nordschleife-Unity](https://github.com/linyinan11111-dotcom/Nordschleife-Unity), y © colaboradores de OpenStreetMap (ODbL).
+- [three.js](https://threejs.org) (MIT).
+
+Las marcas y logotipos pertenecen a sus dueños. Proyecto de aficionado, sin relación con los fabricantes.
