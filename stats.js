@@ -27,6 +27,12 @@ export function runEnd(meta, tiempo) {
 if (on) {
   const a = document.getElementById('aviso'), c = get('stats');
   document.getElementById('avSi').onclick = () => choose(true); document.getElementById('avNo').onclick = () => choose(false);
-  for (const b of document.querySelectorAll('.privacidad')) { b.hidden = false; b.onclick = () => { a.hidden = false; document.getElementById('avNo').focus(); }; }
+  const b = document.getElementById('priv'); b.hidden = false; b.onclick = () => { a.hidden = false; document.getElementById('avNo').focus(); };
   if (c === 'si') enable(); else if (c !== 'no') a.hidden = false;
 }
+
+// Botón del dueño: aparece solo en los aparatos donde se ha abierto una vez el enlace con #stats=clave
+try {
+  const m = location.hash.match(/^#stats=([\w-]+)$/); if (m) { localStorage.setItem('rd.clave', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  if (localStorage.getItem('rd.clave')) { const b = document.getElementById('misStats'); b.hidden = false; b.onclick = () => import('./panel.js').then(p => p.openPanel()); }
+} catch { }
