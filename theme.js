@@ -17,5 +17,11 @@ export const THEMES = {
     fog: [.50, .64, .82], fogSun: [1.05, .86, .60], fogD: .00020, fogK: .0032, fogY: 420, gr: 'g_nu', grass: 'gr_fi',
     trees: ['spruce1', 'spruce2', 'spruce3', 'pine1', 'birch1', 'birch2', 'broad', 'oak', 'hazel', 'bush3', 'bush1'], bark: [0, 0, 0, 1, 2, 3, 3, 4, 5, 5, 5], rad: [.17, .16, .07, .19, .13, .11, .2, .3, .08, 0, 0], bush: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
     scale: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], canopy: [[.034, .055, .018], [.024, .030, .010]], canopyH: 20
+  },
+  ka: { // afueras de Moscú, tarde despejada de verano
+    sky: 'sky_fi', el: 41, az: [-.55, .62], skyGain: 1.25, skyTint: [.88, 1.0, 1.04], ground: [.08, .10, .045], sun: [10.4, 9.3, 7.7], env: 1.32, exposure: .88, grade: [1.03, 1.0, .95],
+    fog: [.50, .64, .84], fogSun: [1.05, .86, .60], fogD: .00045, fogK: .004, fogY: 0, cloud: .30, gr: 'g_nu', grass: 'gr_fi', imp: 'nu',
+    trees: ['spruce1', 'spruce2', 'spruce3', 'pine1', 'birch1', 'birch2', 'broad', 'oak', 'hazel', 'bush3', 'bush1'], bark: [0, 0, 0, 1, 2, 3, 3, 4, 5, 5, 5], rad: [.17, .16, .07, .19, .13, .11, .2, .3, .08, 0, 0], bush: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+    scale: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], canopy: [[.034, .055, .018], [.024, .030, .010]], canopyH: 20
   }
 };

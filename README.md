@@ -1,12 +1,16 @@
 # RacingDriven
 
-Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto) y el Nürburgring Nordschleife, con diez vehículos.
+Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto) el Nürburgring Nordschleife y un circuito de karting, con diez vehículos.
 
 **Jugar:** https://racingdriven.github.io/
 
 Flechas o WASD para conducir, Espacio para el freno de mano, C cambia de cámara, arrastra con el ratón para ver el coche por fuera, R vuelve a la carretera y Esc pausa. También funciona con mando y en el móvil.
 
 La web se actualiza sola con cada cambio en la rama `main`. No hace falta compilar nada; para probarlo en local basta con servir esta carpeta, por ejemplo con `python3 -m http.server`.
+
+## Estadísticas
+
+`stats.js` cuenta visitas y partidas de quien lo acepta, y `panel.js` es el panel privado del dueño. Los coches y circuitos nuevos se cuentan solos, con el nombre que tengan en `CARS` y `SETS`; solo hay que conservar las llamadas `runStart`, `runStop` y `runEnd` de `main.js`.
 
 ## Créditos
 

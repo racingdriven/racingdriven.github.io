@@ -1,6 +1,7 @@
 // Panel de estadísticas del dueño. Se carga solo al pulsar su botón; los datos los protege la clave, no este archivo.
 const API = 'https://toladcrdnrtcgtghbbtk.supabase.co/rest/v1/rpc/ver_estadisticas', KEY = 'sb_publishable_G1PyMk0-2w6zOP9W6te6BA_OZKkGb4I';
-const COCHES = { yaris: 'Toyota GR Yaris', i20n: 'Hyundai i20 N', impreza: 'Subaru Impreza', evo6: 'Lancer Evo VI', l037: 'Lancia 037', p205: 'Peugeot 205 T16', svj: 'Aventador SVJ', sterr: 'Huracán Sterrato', kart: 'Kart', p919: 'Porsche 919' }, CIRC = { fi: 'Ouninpohja', es: 'Riudecanyes', nu: 'Nürburgring' };
+// Los nombres salen del propio juego: un coche o circuito nuevo aparece aquí sin tocar nada.
+const coche = k => window.__g?.CARS?.[k]?.name || k, circuito = k => window.__g?.SETS?.[k]?.t || k;
 const host = document.createElement('div'), root = host.attachShadow({ mode: 'open' }), $ = i => root.getElementById(i), n = v => v.toLocaleString('es-ES', { useGrouping: 'always' }), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
 const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 let clave = '', dias = '', turno = 0;
@@ -38,7 +39,7 @@ function cols(el, rows, k, uno, varios) {
     if ((rows.length - 1 - i) % every === 0 && (c > L + 14 || rows.length === 1)) s += `<text x="${Math.min(c, W - 18)}" y="${H - 6}" text-anchor="middle">${day(r.d)}</text>`; });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Máximo en un día: ${n(Math.max(...rows.map(r => r[k])))} ${varios}">${s}</svg>`;
 }
-const bars = (el, rows, names) => { const m = Math.max(...rows.map(r => r.n), 1); el.innerHTML = rows.length ? rows.map(r => `<div class="h"><span>${esc(names[r.k] || r.k)}</span><div><i style="width:${r.n / m * 80}%"></i>${n(r.n)}</div></div>`).join('') : '<p class="note">Aún no hay partidas en este periodo.</p>'; };
+const bars = (el, rows, name) => { const m = Math.max(...rows.map(r => r.n), 1); el.innerHTML = rows.length ? rows.map(r => `<div class="h"><span>${esc(name(r.k))}</span><div><i style="width:${r.n / m * 80}%"></i>${n(r.n)}</div></div>`).join('') : '<p class="note">Aún no hay partidas en este periodo.</p>'; };
 let last;
 function draw() { // se mide el ancho, así que hace falta que el panel esté abierto
   if (!last) return; cols($('g1'), last.dias, 'gente', 'persona', 'personas'); cols($('g2'), last.dias, 'partidas', 'partida', 'partidas'); }
@@ -52,7 +53,7 @@ async function load() {
   if (!r?.ok) { $('out').hidden = true; $('per').hidden = false; $('msg').hidden = false; $('msg').textContent = 'No se han podido cargar los datos. Recarga la página; si sigue igual, puede que Supabase haya pausado el proyecto por falta de uso y haya que reactivarlo en su web.'; return; }
   last = d; $('msg').hidden = $('f').hidden = true; $('out').hidden = $('per').hidden = false;
   $('kpis').innerHTML = [['Personas', d.gente], ['Han jugado', d.han_jugado], ['Partidas', d.partidas], ['Llegadas a meta', d.metas]].map(([a, b]) => `<div class="card"><span>${a}</span><b>${n(b)}</b></div>`).join('');
-  draw(); bars($('g3'), d.coches, COCHES); bars($('g4'), d.circuitos, CIRC);
+  draw(); bars($('g3'), d.coches, coche); bars($('g4'), d.circuitos, circuito);
   $('tb').innerHTML = d.jugadores.map(j => `<tr><td>Jugador ${esc(j.codigo)}</td><td>${n(j.partidas)}</td><td>${n(j.metas)}</td><td>${n(j.visitas)}</td><td>${new Date(j.ultima).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('') || '<tr><td colspan="5">Aún no hay nadie en este periodo.</td></tr>'; $('lim').hidden = d.jugadores.length < 500;
 }
 $('per').onclick = e => { const b = e.target.closest('button'); if (b) { dias = b.dataset.d; load(); } };
