@@ -301,7 +301,7 @@ export class Car {
     // --- vuelo
     if (on === 0) { this.air += dt; this.airD += Math.hypot(v[0], v[2]) * dt; } else if (on >= 2 && this.air > 0) { if (this.air > .22) { this.lastJump = { t: this.air, d: this.airD, at: this.time }; this.ev.push(['jump', this.airD, this.air]); } this.air = 0; this.airD = 0; }
     const lo = t.relocate(p[0], p[2], this.hint, t._o); if (lo.cut) { if (lo.cut > 22) this.ev.push(['cut', lo.cut * 2]); lo.cut = 0; } this.hint = lo.i; this.s = lo.i < 0 ? this.s : lo.s; this.d = lo.d;
-    if (t.ka) t.collide(this); else if (this.world) this.collide();
+    if (t.ka) t.collide(this); else if (this.world) this.collide(); if (this.riv) for (const r of this.riv) this.chocar(r, dt);
   }
   hurt(i, a) { const h = this.wh[i]; h.bent = Math.min(1, h.bent + a); if (a > .16 && Math.random() < a) { if (h.flat < 1) this.ev.push(['puncture', i]); h.flat = 1; } this.dmg.steer = clamp(this.dmg.steer + (h.fr ? (i ? 1 : -1) * a * .05 : 0), -.1, .1); }
   bash(l, dv, n) { // golpe en punto local l, con cambio de velocidad dv (m/s)
@@ -319,6 +319,24 @@ export class Car {
     let jn = -(1 + e) * vn / eff(nx, 0, nz); if (soft) jn = Math.min(jn, soft); let jt = -vt / eff(tx, 0, tz); jt = clamp(jt, -mu * jn, mu * jn);
     const ix = nx * jn + tx * jt, iz = nz * jn + tz * jt; v[0] += ix / c.mass; v[2] += iz / c.mass; const a = R[0] * ix + R[6] * iz, b = R[1] * ix + R[7] * iz, d = R[2] * ix + R[8] * iz;
     w[0] += (l[1] * d - l[2] * b) / c.I[0]; w[1] += (l[2] * a - l[0] * d) / c.I[1]; w[2] += (l[0] * b - l[1] * a) / c.I[2]; return { dv: Math.hypot(ix, iz) / c.mass, l, vn: -vn };
+  }
+  // empujón que llega de otro jugador: impulso horizontal en un punto local
+  golpe(ix, iz, l) { const c = this.c, R = this.R, a = R[0] * ix + R[6] * iz, b = R[1] * ix + R[7] * iz, d = R[2] * ix + R[8] * iz; this.v[0] += ix / c.mass; this.v[2] += iz / c.mass; this.w[0] += (l[1] * d - l[2] * b) / c.I[0]; this.w[1] += (l[2] * a - l[0] * d) / c.I[1]; this.w[2] += (l[0] * b - l[1] * a) / c.I[2]; const dv = Math.hypot(ix, iz) / c.mass; if (dv > .4) { this.ev.push(['crash', dv, l, { kind: 'car' }]); if (this.damageOn) this.bash(l, dv * .5); } }
+  // choque con el coche de otro jugador: dos cajas con su masa; cada uno se lleva su parte del golpe
+  chocar(r, dt) {
+    const P = r.p, L = r.lin, p = this.pos; P[0] += L[0] * dt; P[1] += L[1] * dt; P[2] += L[2] * dt; if (!r.solid) return; const o = r.car, c = this.c, dx = p[0] - P[0], dz = p[2] - P[2]; if (dx * dx + dz * dz > 170) return;
+    const y0 = p[1] - c.cg + .12, y1 = p[1] - c.cg + c.Ht, Y0 = P[1] - o.c.cg + .12, Y1 = P[1] - o.c.cg + o.c.Ht; if (y0 > Y1 - .12 || Y0 > y1 - .12) return;
+    const box = (q, R, k) => { let fx = -R[2], fz = -R[8]; const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n; const m = -(k.front + k.rear) / 2, l = (k.rear - k.front) / 2 * .97, w = k.hw * .97; return [q[0] + fx * m, q[2] + fz * m, fx, fz, l, w]; }, A = box(p, this.R, this), B = box(P, o.R, o), Dx = A[0] - B[0], Dz = A[1] - B[1];
+    let pen = 1e9, nx = 0, nz = 0; for (const [ax, az] of [[A[2], A[3]], [-A[3], A[2]], [B[2], B[3]], [-B[3], B[2]]]) { const ra = A[4] * Math.abs(A[2] * ax + A[3] * az) + A[5] * Math.abs(A[2] * az - A[3] * ax), rb = B[4] * Math.abs(B[2] * ax + B[3] * az) + B[5] * Math.abs(B[2] * az - B[3] * ax), d = Dx * ax + Dz * az, e = ra + rb - Math.abs(d); if (e <= 0) return; if (e < pen) { pen = e; const s = d < 0 ? -1 : 1; nx = ax * s; nz = az * s; } }
+    const im = 1 / c.mass, iM = 1 / r.m, sh = im / (im + iM), up = Math.min(Y1 - y0, y1 - Y0); if (up < .4 && up < pen && Math.abs(p[1] - P[1]) > .45) { if (p[1] > P[1]) { p[1] += up * Math.min(1, dt * 40); if (this.v[1] < o.v[1]) this.v[1] = o.v[1]; } return; } // uno encima del otro
+    let X = 0, Z = 0, n = 0; for (const [U, W] of [[A, B], [B, A]]) for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = U[0] + U[2] * U[4] * a - U[3] * U[5] * b, z = U[1] + U[3] * U[4] * a + U[2] * U[5] * b, ex = x - W[0], ez = z - W[1]; if (Math.abs(ex * W[2] + ez * W[3]) <= W[4] + .04 && Math.abs(ex * W[3] - ez * W[2]) <= W[5] + .04) { X += x; Z += z; n++; } } if (n) { X /= n; Z /= n; } else { X = (A[0] + B[0]) / 2; Z = (A[1] + B[1]) / 2; }
+    const k = Math.min(pen, .5) * Math.min(1, dt * 38); p[0] += nx * k * sh; p[2] += nz * k * sh; P[0] -= nx * k * (1 - sh); P[2] -= nz * k * (1 - sh); r.dp[0] -= nx * k * (1 - sh); r.dp[2] -= nz * k * (1 - sh);
+    const R = this.R, v = this.v, w = this.w, Y = clamp((p[1] + P[1]) / 2, p[1] - .12, p[1] + .12) - p[1], rx = X - p[0], rz = Z - p[2], l = [R[0] * rx + R[3] * Y + R[6] * rz, R[1] * rx + R[4] * Y + R[7] * rz, R[2] * rx + R[5] * Y + R[8] * rz], w0 = this.toW([w[1] * l[2] - w[2] * l[1], w[2] * l[0] - w[0] * l[2], w[0] * l[1] - w[1] * l[0]]), Rx = X - P[0], Rz = Z - P[2], wy = o.R[3] * o.w[0] + o.R[4] * o.w[1] + o.R[5] * o.w[2];
+    const cx = v[0] + w0[0] - o.v[0] - wy * Rz, cz = v[2] + w0[2] - o.v[2] + wy * Rx, vn = cx * nx + cz * nz; if (vn >= 0) return; const tx = -nz, tz = nx, vt = cx * tx + cz * tz;
+    const eff = (x, z) => { const a = R[0] * x + R[6] * z, b = R[1] * x + R[7] * z, d = R[2] * x + R[8] * z, i = l[1] * d - l[2] * b, j = l[2] * a - l[0] * d, h = l[0] * b - l[1] * a, q = Rz * x - Rx * z; return im + i * i / c.I[0] + j * j / c.I[1] + h * h / c.I[2] + iM + q * q / r.Iy; };
+    const jn = Math.min(-1.12 * vn / eff(nx, nz), 14 * c.mass), jt = clamp(-vt / eff(tx, tz), -.28 * jn, .28 * jn), ix = nx * jn + tx * jt, iz = nz * jn + tz * jt, a = R[0] * ix + R[6] * iz, b = R[1] * ix + R[7] * iz, d = R[2] * ix + R[8] * iz; v[0] += ix * im; v[2] += iz * im; w[0] += (l[1] * d - l[2] * b) / c.I[0]; w[1] += (l[2] * a - l[0] * d) / c.I[1]; w[2] += (l[0] * b - l[1] * a) / c.I[2];
+    const t = performance.now(), bx = -ix * iM, bz = -iz * iM; r.dv[0] += bx; r.dv[2] += bz; o.v[0] += bx; o.v[2] += bz; r.log.push([t, ix, iz]); if (r.log.length > 400) r.log.splice(0, 200); r.jx += ix; r.jz += iz; r.jt ||= t; const O = o.R, lx = [O[0] * Rx + O[6] * Rz, .05, O[2] * Rx + O[8] * Rz]; r.jp = lx;
+    const dv = Math.hypot(ix, iz) * im, DV = Math.hypot(bx, bz); if (dv > .35 && (!r.cool || dv > r.cd * 1.5)) { r.cd = dv; r.cool = .2; this.ev.push(['crash', dv, l, { kind: 'car', x: X, y: p[1], z: Z }]); if (this.damageOn) this.bash(l, dv * .5); } if (DV > 1) r.def = [lx, DV];
   }
   collide() {
     const p = this.pos, R = this.R, L = this.world.near(p[0], p[2]); if (!L) return; let fx = -R[2], fz = -R[8]; const n = Math.hypot(fx, fz); if (n < .3) return; fx /= n; fz /= n; const rx = -fz, rz = fx;

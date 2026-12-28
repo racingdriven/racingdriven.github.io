@@ -12,6 +12,8 @@ La web se actualiza sola con cada cambio en la rama `main`. No hace falta compil
 
 `menu.js` es la pantalla de inicio en dos mitades. `afinidad.js` guarda la afinidad de cada coche con cada circuito y sus datos; al añadir un coche o un circuito hay que completarlo, igual que los colores `TONE` de `menu.js`.
 
+`sala.js` lleva las salas para correr con amigos (código de 5 letras, hasta 4 jugadores, parrilla, choques, puestos y revancha) y `red.js` la conexión: los navegadores se encuentran por Supabase Realtime y luego se hablan directamente por WebRTC; si no pueden, los datos pasan por Supabase. Los choques entre coches están en `chocar`, en `physics.js`.
+
 `stats.js` cuenta visitas y partidas, `cuenta.js` lleva las cuentas de los jugadores (la primera partida es libre) y `panel.js` es el panel privado del dueño. Los coches y circuitos nuevos se cuentan solos, con el nombre que tengan en `CARS` y `SETS`; solo hay que conservar las llamadas `mayRun`, `runStart`, `runStop` y `runEnd` de `main.js`.
 
 ## Créditos

@@ -95,7 +95,7 @@ export class Menu {
   }
   fold(on) { $('sParts').hidden = !on; $('sStage').setAttribute('aria-expanded', on); }
   stepCar(d) { const O = this.a.ORDER, id = O[(O.indexOf(this.want || this.g.opt.car) + d + O.length) % O.length]; if (this.g.state !== 'menu') return; this.want = id; this.dir = d; this.carUI(id); this.a.pickCar(id); }
-  stepSet(d) { if (this.g.state !== 'menu') return; const K = Object.keys(this.a.SETS), id = K[(K.indexOf(this.g.opt.set) + d + K.length) % K.length]; this.a.loadSet(id); }
+  stepSet(d) { if (this.g.state !== 'menu' || this.g.sala?.guest) return; const K = Object.keys(this.a.SETS), id = K[(K.indexOf(this.g.opt.set) + d + K.length) % K.length]; this.a.loadSet(id); }
   carUI(id = this.g.opt.car) {
     const { CARS, INFO, ORDER } = this.a, d = DAT[id], o = this.last && this.last !== id ? DAT[this.last] : null; $('cName').innerHTML = `<span>${CARS[id].name}</span>`; this.fit(); $('cSub').textContent = INFO[id][0].replace(/ · [\d.]+ CV$/, ''); [...$('cDots').children].forEach((x, i) => x.classList.toggle('on', ORDER[i] === id)); $('pCar').style.setProperty('--tone', TONE[id]);
     [...$('stats').children].forEach((e, i) => { const [, txt, len] = STAT[i], v = len(d), p = o ? len(o) : null; e.querySelector('b').textContent = txt(d); e.querySelector('u').style.width = v * 100 + '%'; const g_ = e.querySelector('s'); g_.style.left = (p ?? v) * 100 + '%'; g_.style.opacity = p === null || Math.abs(p - v) < .004 ? 0 : 1; const a = e.querySelector('span'); a.className = p === null || Math.abs(p - v) < .004 ? '' : v > p ? 'up' : 'dn'; a.title = a.className === 'up' ? 'Mejor que el anterior' : a.className ? 'Peor que el anterior' : ''; });

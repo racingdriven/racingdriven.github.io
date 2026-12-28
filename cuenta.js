@@ -20,6 +20,7 @@ async function token() {
 // llama a una función de la base de datos con la sesión, si la hay; si falla, el juego sigue igual
 export async function rpc(f, body) { try { const t = await token(); return await post('rest/v1/rpc/' + f, body, t); } catch { return null; } }
 export const logged = () => !!ses;
+export const nombre = () => ses?.n || '';
 export function listen(a, b) { onIn = a; onOut = b; }
 
 // ¿Puede correr? La primera partida sí; si ya la ha jugado y no ha entrado, se abre la ventana y al terminar arranca la carrera

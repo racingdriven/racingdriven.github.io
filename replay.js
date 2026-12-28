@@ -17,7 +17,7 @@ export class Rec {
     if (run && off && c.speed > 3) { if ((this.off += dt) > .35 && this.off - dt <= .35) this.mark(1, 'Fuera de la pista'); } else this.off = 0;
     if (this.acc < RATE - .002) return; this.acc = Math.min(this.acc - RATE, RATE); const i = this.n++, o = i % BK * N; if (!o) this.B.push(new Float32Array(BK * N)); const A = this.at(i);
     A.set([this.t, ...c.pos, ...c.q, ...c.v, c.steer, c.rpm, c.gear, c.thr, c.in.brk || 0, c.in.hb || 0, c.boost, c.eP || 0, c.soc, c.drs, c.shift, c.s, c.d, c.hint, clock, c.dmg.engine, c.scrape || 0, ...c.gforce, c.dead ? 1 : 0, laps], o);
-    for (let k = 0, w = o + 33; k < 4; k++, w += 9) { const h = c.wh[k]; A[w] = h.comp; A[w + 1] = h.ang; A[w + 2] = h.slip; A[w + 3] = h.Fz; A[w + 4] = h.on ? 1 : 0; A[w + 5] = h.flat; A[w + 6] = h.bent; A[w + 7] = h.gx ?? c.pos[0]; A[w + 8] = h.gz ?? c.pos[2]; } A[o + 69] = c.dmg.body; A[o + 70] = c.dmg.aero;
+    for (let k = 0, w = o + 33; k < 4; k++, w += 9) { const h = c.wh[k]; A[w] = h.comp; A[w + 1] = h.ang; A[w + 2] = h.slip; A[w + 3] = h.Fz; A[w + 4] = h.on ? 1 : 0; A[w + 5] = h.flat; A[w + 6] = h.bent; A[w + 7] = h.gx ?? c.pos[0]; A[w + 8] = h.gz ?? c.pos[2]; } A[o + 69] = c.dmg.body; A[o + 70] = c.dmg.aero; if (this.rv) for (const { r, d } of this.rv) { const k = r.car; d.push(...k.pos, ...k.q, k.steer, k.wh[0].ang, (k.wh[0].comp + k.wh[1].comp) / 2, (k.wh[2].comp + k.wh[3].comp) / 2, r.off ? 0 : 1); }
   }
 }
 
@@ -94,6 +94,9 @@ export class Replay {
     [c.steer, c.rpm, c.thr, c.in.brk, c.boost, c.eP, c.soc, c.drs, c.shift, c.scrape] = [11, 12, 14, 15, 17, 18, 19, 20, 21, 27].map(L); c.gforce = [L(28), L(29), L(30)]; c.gear = A[a + 13]; c.in.hb = A[a + 16]; c.s = L(22); c.d = L(23); c.hint = A[a + 24]; this.ck = L(25); c.dmg.engine = A[a + 26]; c.dmg.body = A[a + 69]; c.dmg.aero = A[a + 70]; c.dead = A[a + 31] > 0; this.laps = A[a + 32]; c.speed = Math.hypot(...c.v); c.fwd = -(c.R[2] * c.v[0] + c.R[5] * c.v[1] + c.R[8] * c.v[2]);
     c.wh.forEach((w, k) => { const o = 33 + k * 9; w.comp = L(o); w.ang = L(o + 1); w.slip = L(o + 2); w.Fz = L(o + 3); w.on = A[a + o + 4] > 0; w.flat = A[a + o + 5]; w.bent = A[a + o + 6]; w.gx = L(o + 7); w.gz = L(o + 8); c.t.sample(w.gx, w.gz, w.hint >= 0 && Math.abs(w.hint - c.hint) < 30 ? w.hint : c.hint, w.surf); w.hint = w.surf.i; });
     if (this.jump0 !== i && jump) { this.jump0 = i; this.tele = true; }
+  }
+  rivals(q) { // los demás coches de la sala, como estaban
+    const V = this.r.rv; if (!V) return; const i = this.i, a = this.val(i, 0), j = Math.min(i + 1, this.r.n - 1), h = this.val(j, 0) - a, f = h > 0 ? clamp((this.t - a) / h, 0, 1) : 0; for (const { r, d } of V) { const c = r.car, A = i * 12, B = j * 12, far = Math.hypot(d[B] - d[A], d[B + 2] - d[A + 2]) > 6, u = far ? 0 : f; for (let k = 0; k < 3; k++) { c.pos[k] = lerp(d[A + k], d[B + k], u); c.v[k] = h > 0 && !far ? (d[B + k] - d[A + k]) / h : 0; } qa.set(d[A + 3], d[A + 4], d[A + 5], d[A + 6]).slerp(qb.set(d[B + 3], d[B + 4], d[B + 5], d[B + 6]), u); c.q = [qa.x, qa.y, qa.z, qa.w]; c.mat(); c.steer = lerp(d[A + 7], d[B + 7], u); c.wh.forEach((w, k) => { w.ang = lerp(d[A + 8], d[B + 8], u); w.comp = lerp(d[A + (k < 2 ? 9 : 10)], d[B + (k < 2 ? 9 : 10)], u); }); r.off = !d[A + 11]; r.model.group.visible = !r.off; r.wheels(q); }
   }
   live(e) { const [k, , b] = e; if (k === 'break') b.gone = true; return e; }
   step(dt) { // avanza y deja el coche como estaba; devuelve el tiempo que ha pasado en la repetición
