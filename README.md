@@ -16,7 +16,7 @@ La web se actualiza sola con cada cambio en la rama `main`. No hace falta compil
 
 ## Créditos
 
-- «WRC Toyota GR Yaris Rally1», de BOOST7; «1978 Lancia 037 Stradale», de DisneyCars, y «Porsche 919 Hybrid Evo», de Amerbiy (Sketchfab, CC BY 4.0), modificados para el juego.
+- «WRC Toyota GR Yaris Rally1», de BOOST7; «1978 Lancia 037 Stradale», de DisneyCars; «Porsche 919 Hybrid Evo», de Amerbiy, y [«peugeot_205_pikes_peak»](https://sketchfab.com/3d-models/peugeot-205-pikes-peak-67397a7d2165432cae3660abb6ef02f6), de Dave Love SketchFab (Sketchfab, CC BY 4.0), modificados para el juego.
 - Los demás modelos de coches, de sus respectivos autores.
 - Nordschleife: relieve, láser y ortofoto © GeoBasis-DE / LVermGeoRP (dl-de/by-2-0), con datos preparados por el proyecto [Nordschleife-Unity](https://github.com/linyinan11111-dotcom/Nordschleife-Unity), y © colaboradores de OpenStreetMap (ODbL).
 - [three.js](https://threejs.org) (MIT).
