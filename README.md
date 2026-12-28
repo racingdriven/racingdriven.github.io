@@ -12,7 +12,7 @@ La web se actualiza sola con cada cambio en la rama `main`. No hace falta compil
 
 `menu.js` es la pantalla de inicio en dos mitades. `afinidad.js` guarda la afinidad de cada coche con cada circuito y sus datos; al añadir un coche o un circuito hay que completarlo, igual que los colores `TONE` de `menu.js`.
 
-`stats.js` cuenta visitas y partidas de quien lo acepta, y `panel.js` es el panel privado del dueño. Los coches y circuitos nuevos se cuentan solos, con el nombre que tengan en `CARS` y `SETS`; solo hay que conservar las llamadas `runStart`, `runStop` y `runEnd` de `main.js`.
+`stats.js` cuenta visitas y partidas, `cuenta.js` lleva las cuentas de los jugadores (la primera partida es libre) y `panel.js` es el panel privado del dueño. Los coches y circuitos nuevos se cuentan solos, con el nombre que tengan en `CARS` y `SETS`; solo hay que conservar las llamadas `mayRun`, `runStart`, `runStop` y `runEnd` de `main.js`.
 
 ## Créditos
 

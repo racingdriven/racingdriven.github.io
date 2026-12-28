@@ -12,6 +12,7 @@ import { buildCar, loadCars, loadBin, hasCar, CREDITS } from './carmodel.js';
 import { Sound } from './audio.js';
 import { Fx } from './fx.js';
 import { runStart, runStop, runEnd } from './stats.js';
+import { mayRun } from './cuenta.js';
 import { updateProbe, resetProbe, PROBE } from './probe.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ouni.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('ouni.' + k, JSON.stringify(v)); } catch { } } };
@@ -107,6 +108,7 @@ function drawMap() { const x = g.mc, t = g.track, sp = t.ka ? 3 : 12, path = (a,
 // ---------------- carrera
 function msg(t, s = 2, sub = '') { const m = $('msg'); m.textContent = t; if (sub) { const e = document.createElement('small'); e.textContent = sub; m.append(e); } m.style.opacity = 1; g.msgT = s; }
 function startRun(bot = false) {
+  if (!bot && !mayRun(() => startRun())) { pause(); return; }
   if (bot) runStop(); else runStart(opt.set, opt.stage, opt.car);
   { const z = SETS[opt.set].st[opt.stage]; g.st = { a: z[1], b: z[2], n: z[0] }; } setCar(opt.car); const c = g.car; c.auto = opt.gear === 'auto' || bot; c.damageOn = opt.dmg !== 'off'; if (opt.dmg === 'low') c.c = { ...c.c, dmgRes: c.c.dmgRes * 2.6 }; c.assist.tc = opt.aid === 'on'; c.assist.stab = opt.aid === 'on' ? .32 : .12; c.assist.abs = c.assist.esc = opt.aid === 'on' && !bot; if (bot) c.assist.abs = true;
   if (g.track.ka) c.place(-2.8 - c.c.L / 2, -Math.min(1.9, g.track.HW[g.track.idx(-5)] - c.hw - .35)); else c.place(g.st.a + (g.st.a ? 0 : -1), 0); g.laps = []; g.lt0 = 0; g.bl = store.get('lap.' + opt.set + '.' + opt.car, null); g.dl = null; for (let i = 0; i < 360; i++) c.sub(1 / 480); c.rpmW = 250; g.bot = bot ? new Bot(c, g.track, .97) : null; Object.assign(g, { loadSet, SETS,  state: 'count', cd: bot ? 1.2 : 5.4, cdN: 9, time: 0, pen: 0, ni: 0, ci: 0, nk: '', jumps: 0, best: 0, vmax: 0, split: [], stuckT: 0, offT: 0, isBot: bot, msgT: 0 }); while (g.calls[g.ci] && g.calls[g.ci].s < c.s) g.ci++;
