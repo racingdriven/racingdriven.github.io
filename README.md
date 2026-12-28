@@ -1,6 +1,6 @@
 # RacingDriven
 
-Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto), el Nürburgring Nordschleife, un tramo de raid inspirado en la Baja Aragón y un circuito de karting, con catorce vehículos.
+Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto), el Nürburgring Nordschleife, un tramo de raid inspirado en la Baja Aragón, otro con barro, vados y saltos en Transilvania y un circuito de karting, con catorce vehículos.
 
 **Jugar:** https://racingdriven.github.io/
 
@@ -22,6 +22,7 @@ La web se actualiza sola con cada cambio en la rama `main`. No hace falta compil
 - Los demás modelos de coches, de sus respectivos autores.
 - Nordschleife: relieve, láser y ortofoto © GeoBasis-DE / LVermGeoRP (dl-de/by-2-0), con datos preparados por el proyecto [Nordschleife-Unity](https://github.com/linyinan11111-dotcom/Nordschleife-Unity), y © colaboradores de OpenStreetMap (ODbL).
 - Baja: inspirada en la zona de Gea de Albarracín, no es el recorrido oficial. Relieve de Terrain Tiles (Mapzen; EU-DEM, Copernicus); caminos y usos del suelo © colaboradores de OpenStreetMap (ODbL), a través de Overture Maps.
+- Transilvania: colinas al sureste de Sighișoara (Rumanía), zona por la que ha pasado el Balkan Offroad Rallye. El trazado es inventado y el barro, los vados y los saltos están añadidos para el juego. Mismas fuentes de datos que la Baja.
 - [three.js](https://threejs.org) (MIT).
 
 Las marcas y logotipos pertenecen a sus dueños. Proyecto de aficionado, sin relación con los fabricantes.

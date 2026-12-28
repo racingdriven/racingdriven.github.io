@@ -73,7 +73,7 @@ export class World {
     const th = this.th, az = Math.atan2(SUN.x, SUN.z), v3 = a => `vec3(${a.map(q => q.toFixed(4)).join(',')})`;
     const fs = `varying vec3 vD;uniform sampler2D tS;uniform vec3 S;uniform float uSun;
       void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),a=atan(d.x,d.z)-(${az.toFixed(5)});a=mod(a+3.14159265,6.2831853);float v=(1.5707963-max(el,-.01))/3.14159265*1024./536.;
-        vec3 s=pow(texture2D(tS,vec2(a/6.2831853,v)).rgb,vec3(2.2));s=min(s/(.4*(1.-min(s,vec3(.975)))),vec3(24.))*${th.skyGain.toFixed(3)};s*=mix(${v3(th.skyTint)},vec3(1.),smoothstep(.35,1.1,dot(s,vec3(.33)))*.8);
+        vec3 s=pow(texture2D(tS,vec2(a/6.2831853,v)).rgb,vec3(2.2));s=min(s/(.4*(1.-min(s,vec3(.975)))),vec3(24.))*${th.skyGain.toFixed(3)};s*=mix(${v3(th.skyTint)},vec3(1.),smoothstep(.35,1.1,dot(s,vec3(.33)))*.8);${th.grey ? `s=mix(s,vec3(.92,1.,1.08)*(.34+dot(s,vec3(.3,.45,.25))*.80),${th.grey.toFixed(2)});` : ''}
         float m=max(dot(d,S),0.);vec3 hz=${v3(th.fog)}+${v3(th.fogSun)}*(pow(m,8.)*.35+pow(m,2.)*.10);s=mix(s,hz,exp(-max(d.y,0.)*14.)*.72);
         if(uSun<.5){s=min(s,vec3(6.));s=mix(s,${v3(th.ground)}*1.6,smoothstep(.0,-.05,d.y));}else s+=vec3(1.,.93,.80)*(smoothstep(.99985,.99994,dot(d,S))*90.+pow(m,900.)*3.);
         gl_FragColor=vec4(s,1.);}`;
@@ -93,7 +93,7 @@ export class World {
   // ---------------- suelo: ocho materiales escaneados mezclados por relieve
   terrainMat() {
     const nz = this.nz = X.noiseTex(), es = this.id === 'es', ba = this.id === 'ba', nu = this.nu; const m = this.tm = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 }); const U = { tC: { value: this.gC }, tH: { value: this.gN }, tN: { value: nz }, uC: this.cam, uLb: LOD }; if (nu) U.tP = { value: this.tPaint };
-    m.defines = { STANDARD: '', [nu ? 'NU' : es ? 'ES' : ba ? 'BA' : 'FI']: 1 }; if (this.q.hq) m.defines.HQ = 1; if (this.q.det) m.defines.DET = 1;
+    m.defines = { STANDARD: '', [nu ? 'NU' : es ? 'ES' : ba ? 'BA' : this.t.tr ? 'TR' : 'FI']: 1 }; if (this.q.hq) m.defines.HQ = 1; if (this.q.det) m.defines.DET = 1;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifdef NU\nattribute vec4 aX;varying vec4 vX;\n#endif\nattribute vec4 aW;attribute vec4 aR;varying vec4 vW;varying vec4 vR;varying vec2 vUvm;varying vec3 vWPos;varying vec3 vWN;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvW=aW;vR=aR;\n#ifdef NU\nvX=aX;\n#endif\nvUvm=uv;vWN=normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -121,7 +121,7 @@ varying vec4 vW;varying vec4 vR;varying vec2 vUvm;varying vec3 vWPos;varying vec
         .replace('#include <map_fragment>', `
         vec2 u=vUvm;gx=dFdx(u)*uLb;gy=dFdy(u)*uLb;float dist=distance(uC,vWPos);gNr=1.-smoothstep(3.,16.,dist);vec4 n1=texture2D(tN,u/64.),n2=texture2D(tN,u/11.),n3=texture2D(tN,u/3.52);float det=1.-smoothstep(30.,190.,dist);
         float hw=vR.y,ad=abs(vR.x),isS=step(hw,90.)*step(.1,hw),e=ad-hw+(n2.g-.5)*EDG+(n3.b-.5)*.35;float s=vR.z;
-        vec3 C=vec3(0.),N=vec3(0.);float W=0.,R=0.;
+        vec3 C=vec3(0.),N=vec3(0.);float W=0.,R=0.,gP=0.;
 #ifdef NU
 e=ad-hw;float road=isS*(1.-smoothstep(-.03,.05,e+(n3.b-.5)*.10)),
 #else
@@ -136,6 +136,15 @@ side=smoothstep(.42,.6,vW.w+(n2.g-.5)*.3);
           add(C,N,W,R,a,road*(1.02-loose),.90-dm*.12,mix(.9,.55,rut));add(C,N,W,R,b,road*loose,.97,1.25);
         }
         if(side>.004&&road<.99){M b=rd(1.,u,2.2,n1.b);b.c*=.85+n1.r*.25;add(C,N,W,R,b,side*(1.-road),.97,1.1);}
+        #elif defined(TR)
+        if(road>.004){ // pista de bosque empapada: roderas hondas, barro batido con huellas y charcos
+          float md=clamp(vR.w+(n1.r-.5)*.55*smoothstep(.02,.35,vR.w),0.,1.),off=(n1.g-.5)*.22;float rut=exp(-pow((abs(vR.x-off)-.88)/.36,2.));float loose=clamp(smoothstep(hw-1.25,hw-.3,ad)+smoothstep(.45,.0,abs(vR.x-off))*.5+(n2.r-.5)*.6-rut*.5,0.,1.)*(1.-md*.85);
+          M a=rd(5.,u,2.4,n1.b),b=rd(1.,u,1.9,n2.b);a.c*=mix(vec3(.88,.78,.66),vec3(.47,.36,.265),md)*(.78+n1.r*.40)*mix(1.,.80,rut*md);b.c*=vec3(.74,.68,.59)*(.8+n1.r*.3);
+          float lug=smoothstep(.2,.8,.5+.5*sin(s*21.+abs(abs(vR.x-off)-.88)*16.));a.c*=1.+(lug-.5)*.34*rut*md*det;
+          gP=road*smoothstep(.12,.45,md)*smoothstep(.47,.56,md*.30+rut*.26+(n2.g-.5)*.42+(n1.b-.5)*.55);
+          add(C,N,W,R,a,road*(1.02-loose),mix(.92,.50,md),mix(1.05,1.7,md));add(C,N,W,R,b,road*loose,.95,1.25);
+        }
+        if(side>.004&&road<.99){M b=rd(1.,u,2.2,n1.b);b.c*=.70+n1.r*.25;add(C,N,W,R,b,side*(1.-road),.92,1.1);}
         #elif defined(BA)
         if(road>.004){ // pista de tierra caliza: rodadas claras y duras, lomo central con piedra suelta y hierba seca
           float off=(n1.g-.5)*.9-clamp(vR.w*26.,-1.,1.)*.55;float rut=exp(-pow((abs(vR.x-off)-.92)/.46,2.));float loose=clamp(smoothstep(hw-1.5,hw-.25,ad)*.9+smoothstep(.5,.05,abs(vR.x-off))*.5+(n2.r-.5)*.8-rut*.45,0.,1.);
@@ -187,8 +196,11 @@ float land=(1.-road)*(1.-side);
         if(land>.004){float tot=max(.001,vW.x+vW.y+vW.z);float wf=vW.x/tot,wa=vW.y/tot,wy=vW.z/tot;float sl=1.-normalize(vWN).y;
           #ifdef NU
           float vg=isS*(1.-smoothstep(4.,9.,e+(n2.r-.5)*3.));wf*=1.-vg;wa*=1.-vg;wy=mix(wy,1.,vg);float gutter=isS*exp(-pow((e-.12-(n2.r-.5)*.35)/.24,2.));float rock=smoothstep(.40,.56,sl+(n2.g-.5)*.2);float bare=clamp(gutter*.8+smoothstep(.26,.42,sl)*.45+smoothstep(.70,.82,n1.g)*vg*.5,0.,1.);
-          #elif defined(FI)
+          #elif defined(FI)||defined(TR)
           float vg=isS*(1.-smoothstep(1.4,5.5,e+(n2.r-.5)*2.6));wf*=1.-vg;wa*=1.-vg;wy=mix(wy,1.,vg);float gutter=isS*exp(-pow((e-.35-(n2.r-.5)*.6)/.55,2.));float rock=smoothstep(.34,.48,sl+(n2.g-.5)*.2);float bare=clamp(gutter*.9+smoothstep(.18,.34,sl)*.5,0.,1.);
+#ifdef TR
+bare=max(bare,isS*(.35+.65*vR.w)*(1.-smoothstep(.4,3.4,e+(n2.r-.5)*3.2)));
+#endif
           #elif defined(BA)
           float vg=isS*(1.-smoothstep(1.0,4.,e+(n2.r-.5)*3.));wf*=1.-vg*.8;wa*=1.-vg;wy=mix(wy,1.,vg*.8);float rock=smoothstep(.22,.36,sl+(n2.g-.5)*.16);float bare=clamp(vg*.55+smoothstep(.06,.20,sl)*.7+smoothstep(.40,.66,n1.g*.6+n2.g*.4)*.95,0.,1.);
           #else
@@ -200,11 +212,14 @@ float land=(1.-road)*(1.-side);
 #ifdef BA
 a.c*=vec3(1.24,1.06,.80);
 #endif
+#ifdef TR
+a.c*=vec3(.62,.50,.39);
+#endif
 a.c*=.85+n2.r*.3;add(C,N,W,R,a,k*bare,.96,1.);}
           k*=1.-bare*.85;
           if(k*wf>.01){M a=rd(3.,u,3.52,n1.b);a.c*=.70+n1.r*.6;add(C,N,W,R,a,k*wf,.95,1.);}
           if(k*wa>.01){M a=rd(4.,u,4.4,n1.b);
-            #if defined(FI)||defined(NU)
+            #if defined(FI)||defined(NU)||defined(TR)
             float rows=.5+.5*sin(u.x*4.2+n1.g*3.);a.c*=mix(vec3(1.05,1.,.75),vec3(1.7,1.35,.8),smoothstep(.4,.62,n1.r))*(.9+rows*.14*det);
             #else
             float rows=.5+.5*sin(u.x*3.9+n1.g*2.);a.c*=(.85+n1.r*.4)*(.88+rows*.18*det);
@@ -219,8 +234,12 @@ a.c*=.82+n1.g*.36;b.c*=.82+n1.g*.36;add(C,N,W,R,a,k*wy*(1.02-mx),.95,1.);add(C,N
         #ifdef NU
         if(land>.5)C*=vec3(.90,1.06,.80);
         #endif
-        C/=max(W,1e-4);N/=max(W,1e-4);gRo=R/max(W,1e-4);gNor=vec3(N.xy*det,1.);diffuseColor.rgb=C*mix(1.,.72+.42*N.z,det);`.replace('EDG', es ? '.35' : '.95'))
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gRo,.3,1.);')
+        C/=max(W,1e-4);N/=max(W,1e-4);gRo=R/max(W,1e-4);gNor=vec3(N.xy*det,1.);diffuseColor.rgb=C*mix(1.,.72+.42*N.z,det);
+#ifdef TR
+diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*.86);gRo=mix(gRo*.92,.06,gP);gNor.xy*=1.-gP*.94;
+#endif
+`.replace('EDG', es ? '.35' : '.95'))
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gRo,.05,1.);')
         .replace('#include <normal_fragment_maps>', `{vec3 wn=normalize(vWN);vec3 p=normalize(vec3(wn.x+gNor.x*.85,wn.y,wn.z+gNor.y*.85));normal=normalize((viewMatrix*vec4(p,0.)).xyz);}`);
     };
   }
@@ -231,14 +250,14 @@ a.c*=.82+n1.g*.36;b.c*=.82+n1.g*.36;add(C,N,W,R,a,k*wy*(1.02-mx),.95,1.);add(C,N
     const ox = t.X[i0], oz = t.Z[i0], bx = Math.floor(ox / 704) * 704, bz = Math.floor(oz / 704) * 704; let q = 0; const o = {}, s0 = Math.floor((i0 * 2 - t.pre) / 90) * 90;
     for (let i = i0; i <= i1; i++) for (const [s, j] of cols) {
       const hw = t.HW[i], lim = s > 0 ? t.LR[i] : t.LL[i]; let d = s * (j < base ? off[j] : Math.min(hw + off[j], Math.max(hw, lim))); const x = t.X[i] - t.TZ[i] * d, z = t.Z[i] + t.TX[i] * d; t.locate(x, z, i, o); const h = t.profile(o, x, z, false), e = .35, hx = t.heightAt(x + e, z, o.i, false), hz = t.heightAt(x, z + e, o.i, false), l = 1 / Math.hypot((h - hx) / e, 1, (h - hz) / e);
-      P[q * 3] = x - ox; P[q * 3 + 1] = h; P[q * 3 + 2] = z - oz; N[q * 3] = (h - hx) / e * l; N[q * 3 + 1] = l; N[q * 3 + 2] = (h - hz) / e * l; U[q * 2] = x - bx; U[q * 2 + 1] = z - bz; this.weights(x, z, W, q * 4); R[q * 4] = Math.abs(o.i - i) < 3 ? d : o.d; R[q * 4 + 1] = hw; R[q * 4 + 2] = i * 2 - t.pre - s0; R[q * 4 + 3] = t.KS[i]; q++;
+      P[q * 3] = x - ox; P[q * 3 + 1] = h; P[q * 3 + 2] = z - oz; N[q * 3] = (h - hx) / e * l; N[q * 3 + 1] = l; N[q * 3 + 2] = (h - hz) / e * l; U[q * 2] = x - bx; U[q * 2 + 1] = z - bz; this.weights(x, z, W, q * 4); R[q * 4] = Math.abs(o.i - i) < 3 ? d : o.d; R[q * 4 + 1] = hw; R[q * 4 + 2] = i * 2 - t.pre - s0; R[q * 4 + 3] = t.tr ? t.MD[i] : t.KS[i]; q++;
     }
     const I = []; for (let r = 0; r < rows - 1; r++) { if (t.skip && t.skip[i0 + r]) continue; for (let c = 0; c < C - 1; c++) { const a = r * C + c, b = a + 1, d = a + C, e = d + 1; I.push(a, b, d, b, e, d); } }
     return this.tmesh(P, N, U, W, R, I, ox, oz);
   }
   tmesh(P, N, U, W, R, I, ox, oz, X4) { const g = new T.BufferGeometry(); if (this.nu) g.setAttribute('aX', new T.BufferAttribute(X4 || new Float32Array(P.length / 3 * 4), 4)); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setAttribute('aW', new T.BufferAttribute(W, 4)); g.setAttribute('aR', new T.BufferAttribute(R, 4)); g.setIndex(I); const m = new T.Mesh(g, this.tm); m.position.set(ox, 0, oz); m.receiveShadow = true; m.castShadow = t_es(this); m.matrixAutoUpdate = false; m.updateMatrix(); return m; }
   weights(x, z, W, q) { // pesos de suelo suavizados
-    const t = this.t; let f = 0, a = 0, y = 0, r = 0; for (const [dx, dz] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) { const m = t.maskAt(x + dx, z + dz); if (m === 11) continue; if (m === 1 || m === 8) a++; else if (m === 3 || m === 5 || m === 4 || m === 9 || this.clear(x + dx, z + dz)) y++; else if (m === 6 || m === 10) { if (this.nu && this.onTrack(x + dx, z + dz)) y++; else r++; } else f++; } W[q] = f / 5; W[q + 1] = a / 5; W[q + 2] = y / 5; W[q + 3] = !t.es && !t.ba && t.flatAt(x, z) > .3 && t.maskAt(x, z) !== 3 ? Math.max(r / 5, t.flatAt(x, z)) : r / 5;
+    const t = this.t; let f = 0, a = 0, y = 0, r = 0; for (const [dx, dz] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) { const m = t.maskAt(x + dx, z + dz); if (m === 11) { if (t.tr) r++; continue; } if (m === 1 || m === 8) a++; else if (m === 3 || m === 5 || m === 4 || m === 9 || this.clear(x + dx, z + dz)) y++; else if (m === 6 || m === 10) { if (this.nu && this.onTrack(x + dx, z + dz)) y++; else r++; } else f++; } W[q] = f / 5; W[q + 1] = a / 5; W[q + 2] = y / 5; W[q + 3] = !t.es && !t.ba && t.flatAt(x, z) > .3 && t.maskAt(x, z) !== 3 ? Math.max(r / 5, t.flatAt(x, z)) : r / 5;
   }
   clear(x, z) { // claros del bosque y jardines junto a las casas
     if (!this.nu && noise2(x / 190 + 31, z / 190 + 7) > .80) return true; const L = this.houseCells && this.houseCells.get(Math.floor(x / 40) * 10007 + Math.floor(z / 40)); if (L) for (const b of L) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < b[2]) return true; return false;
@@ -257,7 +276,7 @@ a.c*=.82+n1.g*.36;b.c*=.82+n1.g*.36;add(C,N,W,R,a,k*wy*(1.02-mx),.95,1.);add(C,N
     this.farM = new T.Mesh(g, m); this.farM.frustumCulled = false; this.scene.add(this.farM);
   }
   lakes() {
-    const t = this.t, n = this.wn = X.waterN(); const m = this.wm = new T.MeshStandardMaterial({ color: this.id === 'es' ? 0x0f3a3c : 0x0c2630, roughness: .06, metalness: 0, normalMap: n, normalScale: new T.Vector2(.20, .20), envMap: this.env, envMapIntensity: this.th.env * (this.id === 'es' ? .42 : .8) });
+    const t = this.t, n = this.wn = X.waterN(); const m = this.wm = new T.MeshStandardMaterial({ color: this.id === 'tr' ? 0x3a2a18 : this.id === 'es' ? 0x0f3a3c : 0x0c2630, roughness: .06, metalness: 0, normalMap: n, normalScale: new T.Vector2(.20, .20), envMap: this.env, envMapIntensity: this.th.env * (this.id === 'es' ? .42 : this.id === 'tr' ? .55 : .8) });
     m.onBeforeCompile = s => { s.uniforms.uT = this.time; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <normal_fragment_maps>', 'vec2 wu=vNormalMapUv;float wd=length(vViewPosition);vec3 w1=texture2D(normalMap,wu+vec2(uT*.012,uT*.02)).xyz*2.-1.,w2=texture2D(normalMap,wu*.23-vec2(uT*.006,uT*.004)).xyz*2.-1.;vec2 ws=(w1.xy*.6+w2.xy)*normalScale*(1.-smoothstep(100.,1600.,wd)*.7);normal=normalize((viewMatrix*vec4(normalize(vec3(ws.x,1.,ws.y)),0.)).xyz);'); };
     for (const l of t.d.lakes) { const R = l.p.map(p => { const o = []; for (let i = 0; i < p.length - 2; i += 2) o.push(new T.Vector2(p[i], p[i + 1])); return o; }); const all = R.flat(), f = T.ShapeUtils.triangulateShape(R[0], R.slice(1)); const cx = all[0].x, cz = -all[0].y; const g = new T.BufferGeometry(), P = [], U = [], N = []; for (const v of all) { P.push(v.x - cx, 0, -v.y - cz); N.push(0, 1, 0); U.push((v.x - cx) / 14, (v.y + cz) / 14); } const I = []; for (const [a, b, c] of f) { const A = all[a], B = all[b], D = all[c], s = (B.x - A.x) * (D.y - A.y) - (B.y - A.y) * (D.x - A.x); s > 0 ? I.push(a, b, c) : I.push(a, c, b); } g.setAttribute('position', F32(P, 3)); g.setAttribute('normal', F32(N, 3)); g.setAttribute('uv', F32(U, 2)); g.setIndex(I); const M = new T.Mesh(g, m); M.position.set(cx, l.l, cz); M.receiveShadow = true; this.scene.add(M); }
   }
@@ -318,6 +337,9 @@ a.c*=.82+n1.g*.36;b.c*=.82+n1.g*.36;add(C,N,W,R,a,k*wy*(1.02-mx),.95,1.);add(C,N
       if (es) {
         const scr = m === 5 || cl; if (e > (ba ? scr ? .12 + .30 * noise2(x / 70 + 3, z / 70) : .50 : scr ? .55 : .94)) continue; const f = noise2(x / 110, z / 110), g = noise2(x / 34 + 50, z / 34);
         if (scr) k = h2 < .10 ? 2 : h2 < .18 ? 0 : h2 < .45 ? 7 : h2 < .75 ? 8 : 9; else if (f > .46) k = h2 < .50 ? 0 : h2 < .72 ? 1 : h2 < .82 ? 2 : h2 < .92 ? 7 : 8; else k = h2 < .42 ? 2 : h2 < .58 ? 0 : h2 < .66 ? 5 : h2 < .84 ? 7 : 9; if (ba) k = scr ? h2 < .05 ? 0 : h2 < .22 ? 6 : h2 < .27 ? 2 : h2 < .58 ? 7 : h2 < .84 ? 8 : 9 : h2 < .30 ? 6 : h2 < .52 ? 0 : h2 < .62 ? 1 : h2 < .74 ? 2 : 7; if (dc > 160 && k > 6) k = k === 7 ? 2 : 0; s = .62 + .62 * a * (.6 + g * .6);
+      } else if (t.tr) { // hayas, robles y carpes con avellano debajo; abetos sueltos
+        if (m === 5 || cl ? e > .09 : e > .90) continue; const f = noise2(x / 95, z / 95), g = noise2(x / 38 + 50, z / 38); let ed = 999; if (near) { t.locate(x, z, -1, o); if (o.i >= 0) ed = Math.abs(o.d) - t.lerp(t.HW, o); }
+        k = h2 < .52 ? 6 : h2 < .78 ? 7 : h2 < .86 ? 4 : f > .55 ? (h2 < .94 ? 0 : 1) : 6; if (g > .70 || m === 5 && h2 > .5) k = h2 < .75 ? 8 : 4; if (ed < 9 && h2 > .52 && h2 < .80) k = h2 < .62 ? 8 : h2 < .72 ? 9 : 10; if (dc > 160 && k > 7) k = 6; s = clamp((.66 + .5 * noise2(x / 120 + 80, z / 120 + 20)) * (.72 + a * .56), .45, 1.3); if (ed < 7 && k < 8) s *= .85; if (k > 8) s = .7 + a * .6;
       } else {
         if (m === 5 || cl ? e > .05 : m === 4 ? e > .4 : e > .93) continue; const f = noise2(x / 85, z / 85), g = noise2(x / 38 + 50, z / 38); let ed = 999; if (near) { t.locate(x, z, -1, o); if (o.i >= 0) ed = Math.abs(o.d) - t.lerp(t.HW, o); } const edge = ed < 14 ? .17 : 0;
         k = f < .42 ? (h2 < .76 ? (h2 < .42 ? 0 : 1) : 3) : (h2 < .72 ? 3 : h2 < .86 ? 0 : 1); if (g + edge > .72 || e < .07 + edge * .8) k = b < .55 ? 4 : 5; if (h2 > .93) k = 2; if (h2 < .02) k = 6; if (ed < 9 && h2 > .55 && h2 < .80) k = h2 < .70 ? 7 : 8; if (dc > 160 && k > 6) k = 4; const age = .60 + .5 * noise2(x / 120 + 80, z / 120 + 20); s = clamp(age * (.68 + a * .62), .42, 1.3); if (ed < 7 && k < 7) s *= .82; if (k === 2) s = .5 + a * .7; if (k > 6) s = .7 + a * .6;
@@ -354,7 +376,7 @@ a.c*=.82+n1.g*.36;b.c*=.82+n1.g*.36;add(C,N,W,R,a,k*wy*(1.02-mx),.95,1.);add(C,N
   ucell(cx, cz) {
     const k = cx * 100003 + cz; let c = this.ucells.get(k); if (c) return c; const S = 12, t = this.t, o = {}, A = [], R = [], es = this.id === 'es' || this.id === 'ba', ba = this.id === 'ba', D = this.q.gd; t.locate((cx + .5) * S, (cz + .5) * S, -1, o);
     if (o.i >= 0 && Math.abs(o.d) < 60) for (let q = 0; q < D; q++) {
-      const a = hash2(cx * 97 + q, cz * 89 + 3), b = hash2(cx * 97 + 5, cz * 89 + q + 500), e = hash2(cx * 31 + q, cz * 57 + q * 3), f = hash2(cx * 11 + q * 7, cz * 5 + 77), x = (cx + a) * S, z = (cz + b) * S; t.locate(x, z, -1, o); if (o.i < 0) continue; const ed = Math.abs(o.d) - t.lerp(t.HW, o); if (ed < .1 || (q > D * .55 && ed > 8)) continue; if (t.noGrass && t.noGrass(o.i, x, z, ed)) continue; if (this.nu && ed < 1 && t.KB[o.i * 2 + (o.d > 0 ? 0 : 1)]) continue; const m = t.maskAt(x, z); if (m === 2 || ((m === 6 || m > 9) && t.flatAt(x, z) > .4) || (t.cold2[o.i] && ed < .8)) continue; const y = t.profile(o, x, z, false), n = noise2(x / 24, z / 24), n2 = noise2(x / 7 + 9, z / 7); let k = 0, s = .75 + e * .5, h = 1;
+      const a = hash2(cx * 97 + q, cz * 89 + 3), b = hash2(cx * 97 + 5, cz * 89 + q + 500), e = hash2(cx * 31 + q, cz * 57 + q * 3), f = hash2(cx * 11 + q * 7, cz * 5 + 77), x = (cx + a) * S, z = (cz + b) * S; t.locate(x, z, -1, o); if (o.i < 0) continue; const ed = Math.abs(o.d) - t.lerp(t.HW, o); if (ed < .1 || (q > D * .55 && ed > 8)) continue; if (t.noGrass && t.noGrass(o.i, x, z, ed)) continue; if (this.nu && ed < 1 && t.KB[o.i * 2 + (o.d > 0 ? 0 : 1)]) continue; const m = t.maskAt(x, z); if (m === 2 || ((m === 6 || m > 9) && t.flatAt(x, z) > .4) || (t.cold2[o.i] && ed < .8)) continue; const y = t.profile(o, x, z, false); if (t.tr && t.sunk(o.s, y)) continue; const n = noise2(x / 24, z / 24), n2 = noise2(x / 7 + 9, z / 7); let k = 0, s = .75 + e * .5, h = 1;
       if (ba && f > (ed < 1.2 ? .10 : ed < 6 ? .34 : .55)) continue; if (es) { if (ed < 6) { if (ed < 1.4 ? f > .45 : f > .88) continue; k = n2 > .62 ? 1 : n > .55 ? 2 : n < .3 ? 6 : 0; if (e > .93) k = 7; if (ed < 1) { s *= .6; h = .7; } } else if (m === 8 || m === 1) { if (f > .22) continue; k = 0; s *= .7; } else if (m === 0 || m > 9) { if (f > .5) continue; k = e > .7 ? 4 : e > .5 ? 3 : e > .4 ? 5 : 0; } else { if (f > .8) continue; k = e > .86 ? 3 : e > .74 ? 4 : n > .6 ? 2 : n2 > .5 ? 1 : 0; } }
       else { if (ed < 7.5) { k = n2 > .66 ? 1 : n2 < .28 ? 2 : n > .7 ? 7 : 0; const fl = noise2(x / 30 + 70, z / 30); if (ed > .9 && fl > .70 && e > .60) k = noise2(x / 60 + 7, z / 60) > .5 ? 5 : 6; if (ed < .9) { s *= .5; h = .7; if (f > .8) continue; } } else if (m === 1) { k = n > .5 ? 1 : 0; if (f > .75) continue; } else if (m === 0) { if (f > .72) continue; k = e > .55 ? 4 : e > .38 ? 3 : e > .30 ? 2 : 0; if (k === 0 || k === 2) h = .75; } else { k = n2 > .6 ? 1 : n > .6 ? 7 : f > .9 ? 6 : 0; } }
       if (this.nu && ed < 6) { if (e > .72) continue; s *= .72; h *= .5 + .3 * clamp(ed - 2, 0, 1); } A.push(x, y, z, s, k, a * 40, .78 + b * .42, h * (.8 + f * .4));

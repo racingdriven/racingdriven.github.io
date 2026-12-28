@@ -12,7 +12,7 @@ export function noise2(x, y) {
 
 export class Track {
   constructor(data, ground, mask, bin) {
-    this.d = data; this.nu = data.theme === 'nu'; this.es = data.theme === 'es' || this.nu; this.ba = data.theme === 'ba'; this.mk = data.mk || 30; this.ground = ground; this.grip = this.es ? 1.36 : 1; this.mask = mask; this.g = data.grid;
+    this.d = data; this.nu = data.theme === 'nu'; this.es = data.theme === 'es' || this.nu; this.ba = data.theme === 'ba'; this.tr = data.theme === 'tr'; this.mk = data.mk || 30; this.ground = ground; this.grip = this.es ? 1.36 : 1; this.mask = mask; this.g = data.grid;
     const n = this.n = data.x.length; this.step = data.step; this.pre = data.pre; this.length = data.len;
     if (bin) { const B = data.bin, get = (k, T) => new T(bin.slice(B[k][0], B[k][0] + B[k][1] * T.BYTES_PER_ELEMENT)); this.CR = get('cross', Int16Array); this.SD = get('side', Uint16Array); this.RL = get('rail', Uint8Array); this.KB = get('kerb', Uint8Array); this.CN = get('con', Int8Array); this.TN = get('tone', Uint8Array); this.TXY = get('txy', Uint16Array); this.TH = get('th', Uint8Array); }
     const X = this.X = new Float64Array(n), Z = this.Z = new Float64Array(n), H = this.H = Float64Array.from(data.z);
@@ -67,6 +67,7 @@ export class Track {
     for (const q of this.rings) for (let i = Math.max(0, q.a - 40); i < q.b + 40; i++) { const D = Math.hypot(X[i] - q.x, Z[i] - q.z); if (D < q.r + 26) this.cold2[i] = 1; if (D < q.r + 13) { this.skip[i] = 1; if (D < q.r + 2) { const inn = (q.x - X[i]) * -TZ[i] + (q.z - Z[i]) * TX[i] > 0 ? 1 : -1; q.sd = inn; } } }
     { const f = new Float64Array(n); for (let i = 0; i < n; i++) if (this.cold2[i]) for (let k = Math.max(0, i - 9); k <= Math.min(n - 1, i + 9); k++) f[k] = 1; this.FL = sm(f, 8); for (let i = 0; i < n; i++) { if (this.cold2[i]) this.FL[i] = 1; this.BANK[i] *= 1 - this.FL[i]; } if (this.es && !this.nu) { const B = sm(this.BANK, 2); for (let i = 0; i < n; i++) this.BANK[i] = this.cold2[i] ? 0 : B[i]; } }
     this.brg = null; if (data.bridge && data.bridge.length) { const ib = data.bridge[0]; let a = ib, b = ib; const dp = i => H[i] - this.groundH(X[i], Z[i]) > 1.1; while (this.skip[a] === 1) { a++; b++; } while (a > ib - 14 && dp(a - 1) && this.skip[a - 1] !== 1) a--; while (b < ib + 20 && dp(b + 1) && this.skip[b + 1] !== 1) b++; this.brg = { a, b, i: ib }; for (let i = a - 14; i < b + 15; i++) { const q = 3.2 + Math.max(0, a - i, i - b) * 1.6; ER[i] = Math.min(ER[i], q); EL[i] = Math.min(EL[i], q); } for (let i = a; i < b; i++) this.skip[i] = 2; }
+    if (this.tr) { this.MD = Float32Array.from(data.mud); this.FD = data.ford; }
     this._o = { i: 0, f: 0, s: 0, d: 0 }; this._o2 = { i: 0, f: 0, s: 0, d: 0 };
     this.buildNotes();
   }
@@ -120,6 +121,7 @@ export class Track {
   profile0(o, x, z, micro) { // altura con la sección completa
     const w = this.lerp(this.HW, o), ad = Math.abs(o.d), zc = this.axisH(o), bank = this.lerp(this.BANK, o);
     let h = zc - Math.min(ad, w + 1) * (this.es ? .016 * (1 - this.FL[o.i]) : .024) + clamp(o.d, -w - 1, w + 1) * -bank;
+    if (this.tr && ad < 1.9) { const m = this.lerp(this.MD, o); h += -(.02 + .11 * m) * Math.exp(-(((ad - .88) / .34) ** 2)) + .03 * m * Math.exp(-((ad / .4) ** 2)); } // roderas
     if (ad <= w) { if (micro) h += this.bumps(o.s, o.d); return h; }
     const e = ad - w, Rg = this.lerp(o.d > 0 ? this.ER : this.EL, o); // más allá del borde: arcén, cuneta, contratalud y terreno
     if (this.es && this.cold2[o.i]) for (const q of this.rings) if (o.i >= q.a - 6 && o.i <= q.b + 6) { const D = Math.hypot(x - q.x, z - q.z); if (D < q.r - w + .2) return this.H[o.i] + .09 * smooth(0, .5, q.r - w + .2 - D) + 1.1 * smooth(1.8, 9, q.r - w - D); }
@@ -134,7 +136,7 @@ export class Track {
   bumps(s, d) { // gravilla compacta: ondulación fina y rizado en frenadas
     const b = this.rough ? this.rough : 1, r = (noise2(s * .9, d * 1.3) - .5) * .022 + (noise2(s * .28, d * .6 + 40) - .5) * .03;
     const rut = -.012 * Math.exp(-(((Math.abs(d) - .85) / .33) ** 2));
-    return (this.nu ? r * .10 : this.es ? r * .3 : this.ba ? r * 1.5 + rut * 1.6 + (noise2(s * .13, d * .22 + 80) - .5) * .05 : r + rut) * b;
+    return (this.nu ? r * .10 : this.es ? r * .3 : this.tr ? r * 1.3 + (noise2(s * .16, d * .3 + 80) - .5) * .07 + (noise2(s * .5, d * .9 + 20) - .5) * .018 : this.ba ? r * 1.5 + rut * 1.6 + (noise2(s * .13, d * .22 + 80) - .5) * .05 : r + rut) * b;
   }
   heightAt(x, z, hint, micro) {
     const o = this.locate(x, z, hint >= 0 && this.cold2[hint] ? -1 : hint, this._o2);
@@ -144,7 +146,7 @@ export class Track {
   // consulta para las ruedas: altura, normal, agarre
   sample(x, z, hint, r) {
     if (this.nu && (hint > this.n - 4 || hint < 2)) hint = -1;
-    const o = this.locate(x, z, hint, this._o); r.i = o.i; r.s = o.s; r.d = o.d;
+    const o = this.locate(x, z, hint, this._o); r.i = o.i; r.s = o.s; r.d = o.d; r.mud = r.wet = 0;
     const e = .22; let h, hx, hz;
     if (o.i < 0) { h = this.groundH(x, z); hx = this.groundH(x + 1, z); hz = this.groundH(x, z + 1); r.nx = -(hx - h); r.nz = -(hz - h); }
     else { if (this.cold2[o.i]) { const q = this.locate(x, z, -1, this._o3 = this._o3 || {}); if (q.i >= 0) { o.i = q.i; o.f = q.f; o.d = q.d; } } h = this.profile(o, x, z, true); const i = o.i; hx = this.heightAt(x + e, z, i, true); hz = this.heightAt(x, z + e, i, true); r.nx = -(hx - h) / e; r.nz = -(hz - h) / e; }
@@ -152,20 +154,22 @@ export class Track {
     const w = o.i < 0 ? 0 : this.lerp(this.HW, o), ad = Math.abs(o.d);
     if (o.i >= 0 && ad < w + (this.nu && this.KB[o.i * 2 + (o.d > 0 ? 0 : 1)] ? .85 : .35)) { // línea barrida: más agarre en las rodadas, gravilla suelta fuera
       const rut = Math.exp(-(((ad - .95) / .55) ** 2)), loose = smooth(w - 1.0, w + .1, ad);
-      r.surf = SURF.ROAD; if (this.nu) { const g = smooth(w - .1, w + .3, ad); r.mu = this.grip * (1 - .06 * g); r.drag = .009; r.loose = .02 + .05 * g; } else if (this.es) { const g = smooth(w - .55, w + .1, ad); r.mu = this.grip * (1 - .22 * g); r.drag = .009 + .03 * g; r.loose = .02 + .5 * g; } else if (this.ba) { r.mu = 1 + .03 * rut - .10 * loose; r.drag = .014 + .03 * loose; r.loose = .5 + .5 * loose; } else { r.mu = 1 + .04 * rut - .14 * loose; r.drag = .012 + .035 * loose; r.loose = .35 + .65 * loose; }
+      r.surf = SURF.ROAD; if (this.nu) { const g = smooth(w - .1, w + .3, ad); r.mu = this.grip * (1 - .06 * g); r.drag = .009; r.loose = .02 + .05 * g; } else if (this.es) { const g = smooth(w - .55, w + .1, ad); r.mu = this.grip * (1 - .22 * g); r.drag = .009 + .03 * g; r.loose = .02 + .5 * g; } else if (this.tr) { const m = this.lerp(this.MD, o); r.mud = m; r.mu = .96 + .03 * rut - .09 * loose - .24 * m; r.drag = .016 + .042 * m + .03 * loose; r.loose = .4 + .3 * loose; } else if (this.ba) { r.mu = 1 + .03 * rut - .10 * loose; r.drag = .014 + .03 * loose; r.loose = .5 + .5 * loose; } else { r.mu = 1 + .04 * rut - .14 * loose; r.drag = .012 + .035 * loose; r.loose = .35 + .65 * loose; }
     } else {
       const m = this.maskAt(x, z);
       if (m === 10) { r.surf = SURF.SIDE; r.mu = 1.25; r.drag = .012; r.loose = .1; }
       else if (m === 6 || m === 11) { r.surf = SURF.SIDE; r.mu = .92; r.drag = .02; r.loose = .7; }
-      else if (m === 2 && h < this.groundH(x, z) + .3 && ad > w + 8) { r.surf = SURF.WATER; r.mu = .35; r.drag = .5; r.loose = 0; }
+      else if (m === 2 && !this.tr && h < this.groundH(x, z) + .3 && ad > w + 8) { r.surf = SURF.WATER; r.mu = .35; r.drag = .5; r.loose = 0; }
       else if (this.ba && m !== 0) { r.surf = ad < w + 5 ? SURF.VERGE : m === 1 ? SURF.FIELD : SURF.FOREST; r.mu = .84; r.drag = m === 1 ? .055 : .042; r.loose = .75; } // monte bajo y rastrojo: suelo duro, se puede cruzar
       else if (ad < w + 5) { r.surf = SURF.VERGE; r.mu = .68; r.drag = .075; r.loose = .45; }
       else if (m === 1 || m === 8 || m === 9) { r.surf = SURF.FIELD; r.mu = .62; r.drag = .085; r.loose = .5; }
       else if (m === 3) { r.surf = SURF.YARD; r.mu = .74; r.drag = .035; r.loose = .3; }
       else { r.surf = SURF.FOREST; r.mu = .58; r.drag = .13; r.loose = .3; }
     }
+    if (this.tr && o.i >= 0) for (const [s, lv] of this.FD) if (Math.abs(o.s - s) < 26 && ad < 36) { const q = lv - h; if (q > 0) { r.wet = q; r.drag += Math.min(.24, q * .42); r.mu = Math.min(r.mu, .74); } break; } // vado: el agua frena
     return r;
   }
+  sunk(s, y) { for (const [q, lv] of this.FD || []) if (Math.abs(s - q) < 30) return y < lv + .02; return false; }
   pose(s, d = 0) {
     const u = clamp((s + this.pre) / this.step, 0, this.n - 1.001), i = u | 0, f = u - i, x = this.X[i] + (this.X[i + 1] - this.X[i]) * f, z = this.Z[i] + (this.Z[i + 1] - this.Z[i]) * f;
     const tx = this.TX[i] + (this.TX[i + 1] - this.TX[i]) * f, tz = this.TZ[i] + (this.TZ[i + 1] - this.TZ[i]) * f, l = Math.hypot(tx, tz);
