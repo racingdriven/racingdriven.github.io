@@ -12,6 +12,12 @@ export const THEMES = {
     trees: ['aleppo1', 'aleppo2', 'oak', 'olive', 'hazel', 'broad', 'cypress', 'bush1', 'bush2', 'bush3', 'vine'], bark: [1, 1, 4, 4, 5, 3, 5, 5, 5, 5, 5], rad: [.17, .12, .3, .3, .08, .2, .3, 0, 0, 0, .04], bush: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0],
     scale: [.85, .95, .85, .95, 1, .9, .9, 1, 1, 1, 1], canopy: [[.045, .050, .020], [.028, .026, .012]], canopyH: 5
   }  ,
+  ba: { // Teruel, tarde seca de julio: sol bajo, bruma de polvo y sabinas dispersas
+    sky: 'sky_es', el: 36, az: [-.62, .50], skyGain: 1.08, skyTint: [.92, .98, 1.05], ground: [.26, .20, .12], sun: [12.0, 10.0, 7.4], env: 1.3, exposure: .78, grade: [1.05, 1.0, .92],
+    fog: [.66, .66, .68], fogSun: [1.3, 1.0, .66], fogD: .00022, fogK: .0025, fogY: 1090, gr: 'g_es', grass: 'gr_es', imp: 'es',
+    trees: ['aleppo1', 'aleppo2', 'oak', 'olive', 'hazel', 'broad', 'cypress', 'bush1', 'bush2', 'bush3', 'vine'], bark: [1, 1, 4, 4, 5, 3, 5, 5, 5, 5, 5], rad: [.17, .12, .3, .3, .08, .2, .3, 0, 0, 0, .04], bush: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0],
+    scale: [.62, .66, .55, .6, 1, .9, .5, .9, .85, .8, 1], canopy: [[.070, .070, .034], [.034, .030, .014]], canopyH: 3
+  },
   nu: { // Eifel, tarde de verano con nubes altas
     sky: 'sky_fi', el: 44, az: [.70, .30], skyGain: 1.25, skyTint: [.88, 1.0, 1.04], ground: [.08, .10, .045], sun: [10.4, 9.4, 7.8], env: 1.32, exposure: .90, grade: [1.03, 1.0, .95],
     fog: [.50, .64, .82], fogSun: [1.05, .86, .60], fogD: .00020, fogK: .0032, fogY: 420, gr: 'g_nu', grass: 'gr_fi',

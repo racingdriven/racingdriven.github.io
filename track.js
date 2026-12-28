@@ -12,10 +12,14 @@ export function noise2(x, y) {
 
 export class Track {
   constructor(data, ground, mask, bin) {
-    this.d = data; this.nu = data.theme === 'nu'; this.es = data.theme === 'es' || this.nu; this.mk = data.mk || 30; this.ground = ground; this.grip = this.es ? 1.36 : 1; this.mask = mask; this.g = data.grid;
+    this.d = data; this.nu = data.theme === 'nu'; this.es = data.theme === 'es' || this.nu; this.ba = data.theme === 'ba'; this.mk = data.mk || 30; this.ground = ground; this.grip = this.es ? 1.36 : 1; this.mask = mask; this.g = data.grid;
     const n = this.n = data.x.length; this.step = data.step; this.pre = data.pre; this.length = data.len;
     if (bin) { const B = data.bin, get = (k, T) => new T(bin.slice(B[k][0], B[k][0] + B[k][1] * T.BYTES_PER_ELEMENT)); this.CR = get('cross', Int16Array); this.SD = get('side', Uint16Array); this.RL = get('rail', Uint8Array); this.KB = get('kerb', Uint8Array); this.CN = get('con', Int8Array); this.TN = get('tone', Uint8Array); this.TXY = get('txy', Uint16Array); this.TH = get('th', Uint8Array); }
     const X = this.X = new Float64Array(n), Z = this.Z = new Float64Array(n), H = this.H = Float64Array.from(data.z);
+    if (this.nu) { // el láser trae un rizado corto que a más de 200 km/h entra en resonancia con la suspensión: se filtra dejando rasantes y peraltes
+      const lp = (get, set, S) => { const r = Math.ceil(S * 2.6), W = [], o = new Float64Array(n); for (let k = -r; k <= r; k++) W.push(Math.exp(-k * k / (2 * S * S))); for (let i = 0; i < n; i++) { let v = 0, w = 0, m = Math.min(r, i, n - 1 - i); for (let k = -m; k <= m; k++) { v += get(i + k) * W[k + r]; w += W[k + r]; } o[i] = v / w; } for (let i = 0; i < n; i++) set(i, o[i]); };
+      const S = globalThis.NUS || 4.5; lp(i => H[i], (i, v) => H[i] = v, S); const C = this.CR = Float32Array.from(this.CR); for (let j = 0; j < 17; j++) lp(i => C[i * 17 + j], (i, v) => C[i * 17 + j] = v, S);
+    }
     for (let i = 0; i < n; i++) { X[i] = data.x[i]; Z[i] = -data.y[i]; }
     const TX = this.TX = new Float64Array(n), TZ = this.TZ = new Float64Array(n), K = this.K = new Float64Array(n), KV = this.KV = new Float64Array(n), G = this.G = new Float64Array(n);
     for (let i = 0; i < n; i++) {
@@ -120,7 +124,7 @@ export class Track {
     const e = ad - w, Rg = this.lerp(o.d > 0 ? this.ER : this.EL, o); // más allá del borde: arcén, cuneta, contratalud y terreno
     if (this.es && this.cold2[o.i]) for (const q of this.rings) if (o.i >= q.a - 6 && o.i <= q.b + 6) { const D = Math.hypot(x - q.x, z - q.z); if (D < q.r - w + .2) return this.H[o.i] + .09 * smooth(0, .5, q.r - w + .2 - D) + 1.1 * smooth(1.8, 9, q.r - w - D); }
     if (e > Rg + 8) return this.groundH(x, z);
-    const fl = this.flatAt(x, z), sc = Math.min(1, Rg / 7), dep = this.es ? (.10 + .22 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl) * sc : (.42 + .34 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl * .92) * sc;
+    const fl = this.flatAt(x, z), sc = Math.min(1, Rg / 7), dep = this.es || this.ba ? (.10 + .22 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl) * sc : (.42 + .34 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl * .92) * sc;
     const ditch = -dep * smooth(.6, 2.0, e) * (1 - smooth(2.4, 5, e)) - .05 * smooth(0, .5, e);
     const gr = this.groundH(x, z), t = smooth(Math.min(1.8, Rg * .3), Rg, e);
     h += ditch; h = h + (gr - h) * t;
@@ -130,7 +134,7 @@ export class Track {
   bumps(s, d) { // gravilla compacta: ondulación fina y rizado en frenadas
     const b = this.rough ? this.rough : 1, r = (noise2(s * .9, d * 1.3) - .5) * .022 + (noise2(s * .28, d * .6 + 40) - .5) * .03;
     const rut = -.012 * Math.exp(-(((Math.abs(d) - .85) / .33) ** 2));
-    return (this.nu ? r * .10 : this.es ? r * .3 : r + rut) * b;
+    return (this.nu ? r * .10 : this.es ? r * .3 : this.ba ? r * 1.5 + rut * 1.6 + (noise2(s * .13, d * .22 + 80) - .5) * .05 : r + rut) * b;
   }
   heightAt(x, z, hint, micro) {
     const o = this.locate(x, z, hint >= 0 && this.cold2[hint] ? -1 : hint, this._o2);
@@ -148,12 +152,13 @@ export class Track {
     const w = o.i < 0 ? 0 : this.lerp(this.HW, o), ad = Math.abs(o.d);
     if (o.i >= 0 && ad < w + (this.nu && this.KB[o.i * 2 + (o.d > 0 ? 0 : 1)] ? .85 : .35)) { // línea barrida: más agarre en las rodadas, gravilla suelta fuera
       const rut = Math.exp(-(((ad - .95) / .55) ** 2)), loose = smooth(w - 1.0, w + .1, ad);
-      r.surf = SURF.ROAD; if (this.nu) { const g = smooth(w - .1, w + .3, ad); r.mu = this.grip * (1 - .06 * g); r.drag = .009; r.loose = .02 + .05 * g; } else if (this.es) { const g = smooth(w - .55, w + .1, ad); r.mu = this.grip * (1 - .22 * g); r.drag = .009 + .03 * g; r.loose = .02 + .5 * g; } else { r.mu = 1 + .04 * rut - .14 * loose; r.drag = .012 + .035 * loose; r.loose = .35 + .65 * loose; }
+      r.surf = SURF.ROAD; if (this.nu) { const g = smooth(w - .1, w + .3, ad); r.mu = this.grip * (1 - .06 * g); r.drag = .009; r.loose = .02 + .05 * g; } else if (this.es) { const g = smooth(w - .55, w + .1, ad); r.mu = this.grip * (1 - .22 * g); r.drag = .009 + .03 * g; r.loose = .02 + .5 * g; } else if (this.ba) { r.mu = 1 + .03 * rut - .10 * loose; r.drag = .014 + .03 * loose; r.loose = .5 + .5 * loose; } else { r.mu = 1 + .04 * rut - .14 * loose; r.drag = .012 + .035 * loose; r.loose = .35 + .65 * loose; }
     } else {
       const m = this.maskAt(x, z);
       if (m === 10) { r.surf = SURF.SIDE; r.mu = 1.25; r.drag = .012; r.loose = .1; }
       else if (m === 6 || m === 11) { r.surf = SURF.SIDE; r.mu = .92; r.drag = .02; r.loose = .7; }
       else if (m === 2 && h < this.groundH(x, z) + .3 && ad > w + 8) { r.surf = SURF.WATER; r.mu = .35; r.drag = .5; r.loose = 0; }
+      else if (this.ba && m !== 0) { r.surf = ad < w + 5 ? SURF.VERGE : m === 1 ? SURF.FIELD : SURF.FOREST; r.mu = .84; r.drag = m === 1 ? .055 : .042; r.loose = .75; } // monte bajo y rastrojo: suelo duro, se puede cruzar
       else if (ad < w + 5) { r.surf = SURF.VERGE; r.mu = .68; r.drag = .075; r.loose = .45; }
       else if (m === 1 || m === 8 || m === 9) { r.surf = SURF.FIELD; r.mu = .62; r.drag = .085; r.loose = .5; }
       else if (m === 3) { r.surf = SURF.YARD; r.mu = .74; r.drag = .035; r.loose = .3; }

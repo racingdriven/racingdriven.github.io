@@ -6,7 +6,7 @@ import { PROBE } from './probe.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ease = u => 1 - (1 - u) ** 3;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // color del estudio para cada coche
-const TONE = { yaris: '#a3202b', i20n: '#b4501a', impreza: '#8f6a10', evo6: '#7a2436', l037: '#1f4a7d', p205: '#2c5f86', svj: '#2f6b4f', sterr: '#7d5a34', kart: '#8a6206', p919: '#3d4756' };
+const TONE = { ranger: '#28508c', maz: '#2b4a72', p911: '#4d6585', lc250: '#5f6a52', yaris: '#a3202b', i20n: '#b4501a', impreza: '#8f6a10', evo6: '#7a2436', l037: '#1f4a7d', p205: '#2c5f86', svj: '#2f6b4f', sterr: '#7d5a34', kart: '#8a6206', p919: '#3d4756' };
 const LV = [[90, 'Pareja perfecta'], [75, 'Se entienden muy bien'], [60, 'Buena pareja'], [45, 'Hay que trabajarlo'], [30, 'Le cuesta mucho'], [0, 'Solo para valientes']];
 const nf = v => v.toLocaleString('es-ES', { useGrouping: 'always' });
 // valor, texto y longitud de cada línea; más larga siempre es mejor
@@ -60,7 +60,7 @@ export class Menu {
     this.fix(c); this.post.use(); this.post.render(this.sc, N, dt, 0); this.dot();
   }
   fix(b) { this.g.r.setViewport(b.x, b.y, b.w, b.h); }
-  leave() { const r = this.g.r, e = r.domElement; r.setViewport(0, 0, e.width, e.height); this.post.dispose(); this.key.shadow.map?.dispose(); this.key.shadow.map = null; this.key.shadow.needsUpdate = true; this.s = null; this.drawer(false); }
+  leave() { this.fold(false); const r = this.g.r, e = r.domElement; r.setViewport(0, 0, e.width, e.height); this.post.dispose(); this.key.shadow.map?.dispose(); this.key.shadow.map = null; this.key.shadow.needsUpdate = true; this.s = null; this.drawer(false); }
   blink() { const b = $('flash'); b.style.transition = 'none'; b.style.opacity = 1; void b.offsetWidth; b.style.transition = ''; b.style.opacity = 0; }
   // plano del circuito con un punto que lo recorre
   map() {
@@ -73,12 +73,12 @@ export class Menu {
     const { ORDER, SETS, go } = this.a, g = this.g; $('stats').innerHTML = STAT.map(([n]) => `<div class="st"><dt>${n}</dt><dd><span></span><b></b></dd><i><u></u><s></s></i></div>`).join('');
     $('cPrev').onclick = () => this.stepCar(-1); $('cNext').onclick = () => this.stepCar(1); $('sPrev').onclick = () => this.stepSet(-1); $('sNext').onclick = () => this.stepSet(1);
     $('cDots').innerHTML = ORDER.map(() => '<i></i>').join(''); $('sDots').innerHTML = Object.keys(SETS).map(() => '<i></i>').join('');
-    $('burger').onclick = () => this.drawer(!$('drawer').classList.contains('on')); $('dClose').onclick = $('veil').onclick = () => this.drawer(false);
+    addEventListener('pointerdown', e => { if (!e.target.closest('.parts')) this.fold(false); }); $('burger').onclick = () => this.drawer(!$('drawer').classList.contains('on')); $('dClose').onclick = $('veil').onclick = () => this.drawer(false);
     const p = $('pCar'); p.addEventListener('pointerdown', e => { if (e.button > 0 || e.target.closest('button')) return; this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; p.setPointerCapture(e.pointerId); p.style.cursor = 'grabbing'; });
     p.addEventListener('pointermove', e => { const d = this.drag; if (!d || d.id !== e.pointerId) return; this.orb -= (e.clientX - d.x) * .009; this.tilt = clamp(this.tilt + (e.clientY - d.y) * .005, .02, 1.15); d.x = e.clientX; d.y = e.clientY; this.hold = 2.5; }); for (const n of ['pointerup', 'pointercancel']) p.addEventListener(n, () => { this.drag = null; p.style.cursor = ''; });
     p.addEventListener('wheel', e => { this.zoom = clamp(this.zoom * Math.exp(e.deltaY * .001), .62, 1.5); this.hold = 2.5; }, { passive: true });
     const s = $('pSet'); s.addEventListener('pointerdown', e => { this.sw = e.target.closest('button') ? null : e.clientX; }); s.addEventListener('pointerup', e => { if (this.sw == null) return; const d = e.clientX - this.sw; this.sw = null; if (Math.abs(d) > 50) this.stepSet(d < 0 ? 1 : -1); });
-    addEventListener('keydown', e => { if (g.state !== 'menu' || !$('aviso').hidden || e.ctrlKey || e.metaKey || e.altKey) return; if ($('drawer').classList.contains('on')) { if (e.code === 'Escape') this.drawer(false); return; } const k = { ArrowLeft: () => this.stepCar(-1), ArrowRight: () => this.stepCar(1), ArrowUp: () => this.stepSet(-1), ArrowDown: () => this.stepSet(1) }[e.code]; if (k) { e.preventDefault(); if (!e.repeat) k(); } else if (e.code === 'Enter' && !e.target.closest('button')) $('go').click(); });
+    addEventListener('keydown', e => { if (g.state !== 'menu' || !$('aviso').hidden || e.ctrlKey || e.metaKey || e.altKey) return; if ($('drawer').classList.contains('on')) { if (e.code === 'Escape') this.drawer(false); return; } if (e.code === 'Escape') { this.fold(false); return; } const k = { ArrowLeft: () => this.stepCar(-1), ArrowRight: () => this.stepCar(1), ArrowUp: () => this.stepSet(-1), ArrowDown: () => this.stepSet(1) }[e.code]; if (k) { e.preventDefault(); if (!e.repeat) k(); } else if (e.code === 'Enter' && !e.target.closest('button')) $('go').click(); });
     this.setUI(); this.carUI();
   }
   drawer(on) { $('drawer').classList.toggle('on', on); $('veil').classList.toggle('on', on); $('drawer').inert = !on; $('burger').setAttribute('aria-expanded', on); if (on) $('dClose').focus(); else if ($('drawer').contains(document.activeElement)) $('burger').focus(); }
@@ -87,6 +87,13 @@ export class Menu {
     let f = $(id); if (!f) { f = document.createElement('fieldset'); f.id = id; $('ajustes').append(f); } f.innerHTML = `<legend>${name}</legend><div class="seg">${opts.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === val}">${n}</button>`).join('')}</div>`;
     f.onclick = e => { const b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return; for (const x of f.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); set(b.dataset.k); };
   }
+  // recorrido: se ve el elegido y la flecha despliega el completo y las partes del tramo
+  parts(st, val, set) {
+    const b = $('sStage'), l = $('sParts'); this.fold(false); b.firstElementChild.textContent = st[val][0]; b.onclick = () => this.fold(l.hidden);
+    l.innerHTML = Object.entries(st).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === val}">${v[0]}</button>`).join('');
+    l.onclick = e => { const x = e.target.closest('button'); if (!x) return; for (const y of l.children) y.setAttribute('aria-pressed', y === x); b.firstElementChild.textContent = x.textContent; set(x.dataset.k); this.fold(false); b.focus(); };
+  }
+  fold(on) { $('sParts').hidden = !on; $('sStage').setAttribute('aria-expanded', on); }
   stepCar(d) { const O = this.a.ORDER, id = O[(O.indexOf(this.want || this.g.opt.car) + d + O.length) % O.length]; if (this.g.state !== 'menu') return; this.want = id; this.dir = d; this.carUI(id); this.a.pickCar(id); }
   stepSet(d) { if (this.g.state !== 'menu') return; const K = Object.keys(this.a.SETS), id = K[(K.indexOf(this.g.opt.set) + d + K.length) % K.length]; this.a.loadSet(id); }
   carUI(id = this.g.opt.car) {
