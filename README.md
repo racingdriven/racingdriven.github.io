@@ -4,7 +4,7 @@ Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudec
 
 **Jugar:** https://racingdriven.github.io/
 
-Flechas o WASD para conducir, Espacio para el freno de mano, C cambia de cámara, arrastra con el ratón para ver el coche por fuera, R vuelve a la carretera y Esc pausa. También funciona con mando y en el móvil.
+Flechas o WASD para conducir, Espacio para el freno de mano, C cambia de cámara, arrastra con el ratón para ver el coche por fuera, R vuelve a la carretera, T vuelve a empezar desde la salida y Esc pausa. También funciona con mando y en el móvil.
 
 La web se actualiza sola con cada cambio en la rama `main`. No hace falta compilar nada; para probarlo en local basta con servir esta carpeta, por ejemplo con `python3 -m http.server`.
 

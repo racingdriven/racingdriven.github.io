@@ -46,7 +46,7 @@ export const CARS = {
     CdA: .84, ClF: .24, ClR: .46, brake: 4900, bal: .56, mu: .97, muR: 1.02, lsdF: [60, .22], lsdR: [130, .5], split: .5, steer: 36, engineBrake: 75, dmgRes: 1
   },
   p205: { // Grupo B, Evolution 2: 1775 cc turbo central, 450 CV a 8000 rpm, 490 Nm a 5500 y 910 kg en vacío
-    id: 'p205', name: 'Peugeot 205 T16 Evo 2', year: '1986', drive: '4WD', L: 3.825, W: 1.70, Ht: 1.35, wb: 2.54, tf: 1.50, tr: 1.50, R: .318,
+    id: 'p205', name: 'Peugeot 205 T16 Pikes Peak', year: '1987', drive: '4WD', L: 3.825, W: 1.70, Ht: 1.35, big: [2.38, 1.73], camY: 1.80, wb: 2.54, tf: 1.50, tr: 1.50, R: .318,
     mass: 1085, front: .45, cg: .43, I: [1050, 1130, 330],
     tq: [[1000, 95], [2000, 150], [3000, 245], [3800, 360], [4600, 460], [5500, 490], [6500, 466], [7500, 418], [8000, 395], [8500, 330]],
     idle: 1400, launch: 5400, redline: 8300, shiftUp: 7900, lag: .34, topV: [74, 107, 140, 174, 210], shiftT: .19,

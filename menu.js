@@ -6,7 +6,7 @@ import { PROBE } from './probe.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ease = u => 1 - (1 - u) ** 3;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // color del estudio para cada coche
-const TONE = { yaris: '#a3202b', i20n: '#b4501a', impreza: '#8f6a10', evo6: '#7a2436', l037: '#1f4a7d', p205: '#4a5a68', svj: '#2f6b4f', sterr: '#7d5a34', kart: '#8a6206', p919: '#3d4756' };
+const TONE = { yaris: '#a3202b', i20n: '#b4501a', impreza: '#8f6a10', evo6: '#7a2436', l037: '#1f4a7d', p205: '#2c5f86', svj: '#2f6b4f', sterr: '#7d5a34', kart: '#8a6206', p919: '#3d4756' };
 const LV = [[90, 'Pareja perfecta'], [75, 'Se entienden muy bien'], [60, 'Buena pareja'], [45, 'Hay que trabajarlo'], [30, 'Le cuesta mucho'], [0, 'Solo para valientes']];
 const nf = v => v.toLocaleString('es-ES', { useGrouping: 'always' });
 // valor, texto y longitud de cada línea; más larga siempre es mejor
@@ -33,7 +33,7 @@ export class Menu {
   // el coche elegido pasa del circuito al estudio
   car() {
     const G = this.g.model.group; for (const o of [...this.slot.children]) if (o !== G) this.slot.remove(o); this.slot.add(G); G.position.set(0, 0, 0); G.quaternion.identity(); G.updateMatrixWorld(true);
-    const c = this.g.car.c; let y = 1e9; for (let i = 0; i < 4; i++) y = Math.min(y, this.g.model.wheels[i].position.y - this.radius(i)); this.y = -y; this.R = Math.hypot(c.L, c.W) / 2; this.Ht = c.Ht; this.key.shadow.needsUpdate = true; this.toneTo.set(TONE[c.id] || '#444'); PROBE.k.value = 0;
+    const c = this.g.car.c; let y = 1e9; for (let i = 0; i < 4; i++) y = Math.min(y, this.g.model.wheels[i].position.y - this.radius(i)); this.y = -y; this.R = c.big?.[0] || Math.hypot(c.L, c.W) / 2; this.Ht = c.big?.[1] || c.Ht; this.key.shadow.needsUpdate = true; this.toneTo.set(TONE[c.id] || '#444'); PROBE.k.value = 0;
   }
   radius(i) { const c = this.g.car.c; return i < 2 ? c.Rf || c.R : c.Rr || c.R; }
   // ---------------- medidas
