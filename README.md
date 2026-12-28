@@ -20,3 +20,5 @@ La web se actualiza sola con cada cambio en la rama `main`. No hace falta compil
 - [three.js](https://threejs.org) (MIT).
 
 Las marcas y logotipos pertenecen a sus dueños. Proyecto de aficionado, sin relación con los fabricantes.
+
+Si cambia algo en `a/`, `m/` o `data/`, hay que rehacer la lista de descarga: `python3 tools/mkfiles.py .`

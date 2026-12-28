@@ -1,4 +1,5 @@
 // Base de render: sombras en cascada, bruma con luz solar, HDR y postproceso (oclusión, resplandor, desenfoque de movimiento, revelado)
+import { load } from './net.js';
 import * as T from './lib/three.module.js';
 export const SUN = new T.Vector3(-.5, .66, .54).normalize();   // la dirección cambia con cada tramo
 
@@ -150,15 +151,22 @@ vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 it(vec3 c){return c/ma
     const f = this.mFi.uniforms; f.uRe.value.copy(re); f.uMB.value = blur ? Math.min(1.3, .011 / Math.max(dt, .004)) * blur : 0; f.tC.value = col; f.tD.value = depth; f.tA.value = this.ao?.[0].texture || null; f.tB.value = B[0].texture; f.uPx.value.set(1 / (taa ? this.W : this.w), 1 / (taa ? this.H : this.h)); f.uT.value = (f.uT.value + dt) % 7; this.run(this.mFi, null);
   }
 }
-const loadImg = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
+const loadImg = async u => { const r = await load(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 export const img = loadImg;
 // Imagen con capas apiladas en dos columnas -> textura matricial
-export async function texArray(u, n, { srgb = false, size = 1024, aniso = 8, cols = 2, alpha = false, wrap = true } = {}) {
+// las texturas se comparten entre circuitos; una vez en la gráfica se suelta la copia de la memoria normal
+const TEX = new Map(); let owner = null; export const setOwner = o => { owner = o; };
+const shared = (k, f) => { let e = TEX.get(k); if (!e) { e = { u: new Set(), p: f().then(t => { e.t = t; e.d = t.dispose.bind(t); t.dispose = () => { }; t.onUpdate = () => { const s = t.source.data; s?.close?.(); if (s?.data) s.data = null; t.onUpdate = null; }; return t; }) }; e.p.catch(() => TEX.delete(k)); TEX.set(k, e); } e.u.add(owner); return e.p; };
+// sube ya a la gráfica todo lo de un circuito, para que no dé tirones la primera vez que se ve
+export async function warmTex(o, r) { for (const e of [...TEX.values()]) if (e.u.has(o)) r.initTexture(await e.p); }
+export function freeTex(o) { for (const [k, e] of TEX) if (e.u.delete(o) && !e.u.size) { TEX.delete(k); e.p.then(() => e.d(), () => 0); } }
+export const texArray = (u, n, o = {}) => shared('a' + u + n + JSON.stringify(o), () => texArray_(u, n, o)), tex2D = (u, o = {}) => shared('t' + u + JSON.stringify(o), () => tex2D_(u, o));
+async function texArray_(u, n, { srgb = false, size = 1024, aniso = 8, cols = 2, alpha = false, wrap = true } = {}) {
   const b = await loadImg(u), per = n / cols, sw = b.width / cols, sh = b.height / per, w = Math.min(size, sw), h = Math.round(sh * w / sw), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }), D = new Uint8Array(w * h * 4 * n);
   for (let k = 0; k < n; k++) { x.clearRect(0, 0, w, h); x.drawImage(b, Math.floor(k / per) * sw, k % per * sh, sw, sh, 0, 0, w, h); D.set(x.getImageData(0, 0, w, h).data, k * w * h * 4); } b.close();
   const t = new T.DataArrayTexture(D, w, h, n); t.format = T.RGBAFormat; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t;
 }
-export async function tex2D(u, { srgb = true, size = 4096, aniso = 4, wrap = false, mip = true, flip = false } = {}) {
+async function tex2D_(u, { srgb = true, size = 4096, aniso = 4, wrap = false, mip = true, flip = false } = {}) {
   let b = await loadImg(u); if (b.width > size) { const k = size / b.width; b = await createImageBitmap(b, { resizeWidth: size, resizeHeight: Math.round(b.height * k), resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
   const t = new T.Texture(b); t.flipY = false; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = mip; t.minFilter = mip ? T.LinearMipmapLinearFilter : T.LinearFilter; t.anisotropy = aniso; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t;
 }

@@ -1,4 +1,5 @@
 // Circuito de karting: maqueta del Karting Club Lider con el cielo, el sol, los árboles y la hierba del resto del juego
+import { load } from './net.js';
 import * as T from './lib/three.module.js';
 import { World } from './world.js';
 import { tex2D, texArray, LOD, FR } from './core.js';
@@ -9,10 +10,10 @@ const WV = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '
 export class KWorld extends World {
   async init(progress) {
     const q = this.q, th = this.th, D = 'data/ka/', big = q.tex; this.crowd = null; progress('Cargando la maqueta del circuito');
-    const J = await Promise.all([tex2D(`a/${th.sky}.webp`, { srgb: false, mip: false, size: q.sky }), tex2D(`a/${th.grass}.webp`, { size: big * 2 }), texArray(`a/imp_${th.imp}.webp`, th.trees.length, { srgb: true, size: big * 2, cols: 1, aniso: 2, wrap: false }), texArray('a/bark.webp', 6, { srgb: true, size: Math.min(512, big), cols: 1, aniso: 4 }), fetch(D + 'mesh.json').then(r => r.json()),
+    const J = await Promise.all([tex2D(`a/${th.sky}.webp`, { srgb: false, mip: false, size: q.sky }), tex2D(`a/${th.grass}.webp`, { size: big * 2 }), texArray(`a/imp_${th.imp}.webp`, th.trees.length, { srgb: true, size: big * 2, cols: 1, aniso: 2, wrap: false }), texArray('a/bark.webp', 6, { srgb: true, size: Math.min(512, big), cols: 1, aniso: 4 }), load(D + 'mesh.json').then(r => r.json()),
       tex2D(D + 'asf_c.webp', { size: q.det ? 2048 : 1024, aniso: q.aniso, wrap: true }), tex2D(D + 'asf_n.webp', { srgb: false, size: 1024, aniso: q.aniso, wrap: true }), tex2D(D + 'gra_c.webp', { size: 1024, aniso: q.aniso, wrap: true })]);
     let M; [this.tSky, this.tGr, this.tImp, this.tBark, M, this.kA, this.kN, this.kG] = J; this.tAt = await texArray(D + 'atlas.webp', M.n, { srgb: true, size: q.det ? 512 : 256, cols: M.cols, aniso: Math.min(8, q.aniso) }); progress('Cargando árboles');
-    this.TR = await Promise.all(th.trees.map(async n => { const [j, t] = await Promise.all([fetch(`a/t_${n}.json`).then(r => r.json()), tex2D(`a/t_${n}.webp`, { size: q.leaf, aniso: 2 })]); return { j, t }; })); this.jRock = [];
+    this.TR = await Promise.all(th.trees.map(async n => { const [j, t] = await Promise.all([load(`a/t_${n}.json`).then(r => r.json()), tex2D(`a/t_${n}.webp`, { size: q.leaf, aniso: 2 })]); return { j, t }; })); this.jRock = [];
     const step = async (n, f) => { progress(n); await new Promise(r => setTimeout(r, 0)); f(); };
     await step('Cielo y sol', () => this.sky()); await step('Pista', () => this.model(M)); await step('Árboles y hierba', () => { this.treeAssets(); this.undergrowth(); });
   }

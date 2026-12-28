@@ -1,7 +1,8 @@
+import { load } from './net.js';
 import * as T from './lib/three.module.js';
 import { hash2, noise2 } from './track.js';
 import * as X from './textures.js';
-import { SUN, LOD, FR, patchChunks, texArray, tex2D } from './core.js';
+import { SUN, LOD, FR, patchChunks, texArray, tex2D, setOwner, freeTex } from './core.js';
 import { THEMES } from './theme.js';
 import { Bot } from './physics.js';
 export { SUN };
@@ -43,16 +44,21 @@ function mainLimbs(j, max) {
   const R = []; for (const o of [...C.values()].sort((a, b) => b.s - a.s)) if (!R.length || R.length + o.I.length <= max * 3) R.push(...o.I); return R;
 }
 
+const KEY = id => function () { return id + this.onBeforeCompile.toString(); };
 export class World {
+  // al salir de un circuito que se queda montado se sueltan los mapas de sombras
+  park() { for (const L of this.suns || []) if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; } }
   constructor(track, renderer, scene, q, theme) {
     this.t = track; this.r = renderer; this.scene = scene; this.q = q; this.th = THEMES[theme]; this.id = theme; this.nu = theme === 'nu'; this.cells = new Map(); this.chunks = new Map(); this.strips = new Map(); this.col = new Map(); this.time = { value: 0 }; this.cam = { value: new T.Vector3() };
-    this.near3D = { value: q.near }; this.broken = new Set(); this.objs = new Map(); this.dead = []; const el = this.th.el * Math.PI / 180, az = this.th.az, l = Math.hypot(...az); SUN.set(az[0] / l * Math.cos(el), Math.sin(el), az[1] / l * Math.cos(el)); patchChunks(this.th);
+    this.near3D = { value: q.near }; this.broken = new Set(); this.objs = new Map(); this.dead = []; this.enter(); }
+  enter() { // también al volver a un circuito ya montado: el sol y los trozos de shader dependen de cada uno
+    setOwner(this); const el = this.th.el * Math.PI / 180, az = this.th.az, l = Math.hypot(...az); SUN.set(az[0] / l * Math.cos(el), Math.sin(el), az[1] / l * Math.cos(el)); patchChunks(this.th); T.Material.prototype.customProgramCacheKey = KEY(this.id);
   }
   async init(progress) {
     const q = this.q, th = this.th, big = q.tex; progress('Cargando suelos y cielo escaneados');
-    const J = await Promise.all([tex2D(`a/${th.sky}.webp`, { srgb: false, mip: false, size: q.sky }), texArray(`a/${th.gr}_c.webp`, 8, { srgb: true, size: big, aniso: q.aniso }), texArray(`a/${th.gr}_n.webp`, 8, { size: big, aniso: q.aniso }), texArray('a/bld_c.webp', 8, { srgb: true, size: Math.min(512, big) }), texArray('a/bld_n.webp', 8, { size: Math.min(512, big) }), tex2D(`a/${th.grass}.webp`, { size: big * 2 }), texArray(`a/imp_${this.id}.webp`, th.trees.length, { srgb: true, size: big * 2, cols: 1, aniso: 2, wrap: false }), texArray('a/bark.webp', 6, { srgb: true, size: Math.min(512, big), cols: 1, aniso: 4 }), fetch('a/rocks.json').then(r => r.json())]);
+    const J = await Promise.all([tex2D(`a/${th.sky}.webp`, { srgb: false, mip: false, size: q.sky }), texArray(`a/${th.gr}_c.webp`, 8, { srgb: true, size: big, aniso: q.aniso }), texArray(`a/${th.gr}_n.webp`, 8, { size: big, aniso: q.aniso }), texArray('a/bld_c.webp', 8, { srgb: true, size: Math.min(512, big) }), texArray('a/bld_n.webp', 8, { size: Math.min(512, big) }), tex2D(`a/${th.grass}.webp`, { size: big * 2 }), texArray(`a/imp_${this.id}.webp`, th.trees.length, { srgb: true, size: big * 2, cols: 1, aniso: 2, wrap: false }), texArray('a/bark.webp', 6, { srgb: true, size: Math.min(512, big), cols: 1, aniso: 4 }), load('a/rocks.json').then(r => r.json())]);
     [this.tSky, this.gC, this.gN, this.bC, this.bN, this.tGr, this.tImp, this.tBark, this.jRock] = J; if (this.nu) { this.tPaint = await tex2D('data/nu/paint.webp', { srgb: false, size: 2048, aniso: q.aniso }); this.setupNU(); } progress('Cargando árboles');
-    this.TR = await Promise.all(th.trees.map(async n => { const [j, t] = await Promise.all([fetch(`a/t_${n}.json`).then(r => r.json()), tex2D(`a/t_${n}.webp`, { size: q.leaf, aniso: 2 })]); return { j, t }; }));
+    this.TR = await Promise.all(th.trees.map(async n => { const [j, t] = await Promise.all([load(`a/t_${n}.json`).then(r => r.json()), tex2D(`a/t_${n}.webp`, { size: q.leaf, aniso: 2 })]); return { j, t }; }));
     const step = async (n, f) => { progress(n); await new Promise(r => setTimeout(r, 0)); f(); };
     await step('Cielo y sol', () => this.sky());
     await step('Suelo', () => this.terrainMat());
@@ -61,7 +67,7 @@ export class World {
     await step('Casas', () => { this.bldMat(); this.buildings(); });
     await step('Público, salida y meta', () => this.dress());
   }
-  dispose() { const S = new Set(); this.scene.traverse(o => { if (o.isLight) o.dispose?.(); if (o.geometry) S.add(o.geometry); const m = o.material; for (const k of Array.isArray(m) ? m : m ? [m] : []) S.add(k); }); for (const o of S) if (o.isMaterial) for (const k in o) if (o[k]?.isTexture) S.add(o[k]); for (const o of S) o.dispose(); for (const t of [this.tSky, this.gC, this.gN, this.bC, this.bN, this.tGr, this.tImp, this.tBark, this.tPaint, ...this.TR.map(q => q.t), this.envRT, this.bgRT]) t?.dispose?.(); }
+  dispose() { freeTex(this); const S = new Set(); this.scene.traverse(o => { if (o.isLight) o.dispose?.(); if (o.geometry) S.add(o.geometry); const m = o.material; for (const k of Array.isArray(m) ? m : m ? [m] : []) S.add(k); }); for (const o of S) if (o.isMaterial) for (const k in o) if (o[k]?.isTexture) S.add(o[k]); for (const o of S) o.dispose(); for (const t of [this.tSky, this.gC, this.gN, this.bC, this.bN, this.tGr, this.tImp, this.tBark, this.tPaint, ...this.TR.map(q => q.t), this.envRT, this.bgRT]) t?.dispose?.(); }
   // ---------------- cielo fotografiado, con el sol girado a la dirección de la luz
   sky() {
     const th = this.th, az = Math.atan2(SUN.x, SUN.z), v3 = a => `vec3(${a.map(q => q.toFixed(4)).join(',')})`;

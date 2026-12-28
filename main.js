@@ -4,7 +4,8 @@ import { Car, CARS, Bot, keySteer } from './physics.js';
 import { World } from './world.js';
 import { KTrack } from './ktrack.js';
 import { KWorld } from './kworld.js';
-import { Post, SUN } from './core.js';
+import { Post, SUN, warmTex } from './core.js';
+import { load, preload } from './net.js';
 import './dress.js';
 import { buildCar, loadCars, loadBin, hasCar, CREDITS } from './carmodel.js';
 import { Sound } from './audio.js';
@@ -36,22 +37,46 @@ const q = Q[opt.q] || Q.med; const fmt = t => { const m = Math.floor(t / 60), s 
 const snd = new Sound(); snd.vol = opt.vol; snd.voice = opt.voice;
 const g = { state: 'load', opt, q, SETS, CARS }; window.__g = g; if (!SETS[opt.set]) opt.set = 'fi'; if (!SETS[opt.set].st[opt.stage]) opt.stage = 'full';
 
-const loadImg = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
+const loadImg = async u => { const r = await load(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 const px = b => { const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); return x.getImageData(0, 0, b.width, b.height).data; };
 const say = (t, p) => { $('lt').textContent = t; $('bar').firstElementChild.style.width = p + '%'; };
 
 async function boot() {
   const r = g.r = new T.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; g.k = opt.res === 'fix' ? 1 : q.k;
-  g.cam = new T.PerspectiveCamera(58, 1, .09, 16000); addEventListener('resize', resize); menuUI(); await loadSet(opt.set); g.last = performance.now(); requestAnimationFrame(loop);
+  g.cam = new T.PerspectiveCamera(58, 1, .09, 16000); addEventListener('resize', resize); menuUI();
+  // si la gráfica se queda sin memoria, se vuelve a empezar guardando menos circuitos montados
+  $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); if (W.size > 1 && !document.hidden) store.set('keep', W.size > 2 ? 2 : 1); setTimeout(() => location.reload(), 400); });
+  await first(); g.last = performance.now(); requestAnimationFrame(loop);
 }
-async function loadSet(id) { // cambia de tramo: datos reales, mundo, coches y efectos propios
-  const S = SETS[id]; g.state = 'load'; $('menu').classList.remove('on'); $('load').classList.add('on'); $('lT').textContent = S.t; opt.set = id; if (!S.st[opt.stage]) opt.stage = 'full';
-  if (g.world) { for (const k in g.models || {}) g.models[k].dispose(); g.fx?.g.dispose(); g.world.dispose(); g.post.dispose(); g.r.renderLists.dispose(); g.world = g.scene = g.track = g.models = g.fx = g.model = null; }
-  say(id === 'ka' ? 'Descargando el circuito…' : 'Descargando el relieve real del tramo…', 6); const D = `data/${id}/`, ka = id === 'ka', [d, a, b, bn] = await Promise.all([fetch(D + 'stage.json').then(r => r.json()), loadImg(D + 'ground.png'), loadImg(D + 'mask.png'), id === 'nu' ? fetch(D + 'nu.json').then(r => r.json()).then(j => { const s = atob(j.b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }) : ka ? loadImg(D + 'far.png') : null]);
+// Circuitos montados: al arrancar se preparan todos y luego cambiar es inmediato. Si el equipo no da para tanto se guardan menos
+const W = new Map(), KEEP = Math.min(store.get('keep', 9), opt.q === 'low' && matchMedia('(pointer:coarse)').matches ? 1 : (navigator.deviceMemory || 8) >= 8 ? 4 : 2);
+function park() { if (!g.world) return; g.fx.clear(); g.scene.remove(g.model.group); g.post.dispose(); g.world.park(); g.world = g.scene = g.track = g.post = g.models = g.model = g.fx = g.car = null; }
+function drop(id) { const o = W.get(id); W.delete(id); for (const k in o.models || {}) o.models[k].dispose(); o.fx?.g.dispose(); o.world.dispose(); o.post.dispose(); g.r.renderLists.dispose(); }
+async function build(id, say) {
+  while (W.size >= KEEP) drop(W.keys().next().value);
+  say(id === 'ka' ? 'Descargando el circuito…' : 'Descargando el relieve real del tramo…', 6); const D = `data/${id}/`, ka = id === 'ka', [d, a, b, bn] = await Promise.all([load(D + 'stage.json').then(r => r.json()), loadImg(D + 'ground.png'), loadImg(D + 'mask.png'), id === 'nu' ? load(D + 'nu.json').then(r => r.json()).then(j => { const s = atob(j.b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }) : ka ? loadImg(D + 'far.png') : null]);
   const A = px(a), G = new Float32Array(ka ? 0 : a.width * a.height), zo = d.z0 ?? 40; for (let i = 0; i < G.length; i++) G[i] = (A[i * 4] * 256 + A[i * 4 + 1]) / 100 + zo; const B = px(b), M = new Uint8Array(ka ? 0 : b.width * b.height), mk = d.mk || 30; for (let i = 0; i < M.length; i++) M[i] = Math.round(B[i * 4] / mk);
   say('Trazando la carretera…', 16); await new Promise(r => setTimeout(r, 0)); const t = g.track = (ka ? new KTrack(d, A, B, px(bn)) : new Track(d, G, M, bn)), s = g.scene = new T.Scene(), w = g.world = new (ka ? KWorld : World)(t, g.r, s, q, id); g.post = new Post(g.r, q, w.th); resize();
   let k = 0; await document.fonts?.load?.('800 40px "Saira Condensed"').catch(() => 0); w.people = await loadBin('people'); await w.init(n => say(n + '…', 20 + 9 * k++));
-  say('Preparando los coches…', 90); await new Promise(r => setTimeout(r, 0)); g.models = {}; g.model = null; g.fx = new Fx(s, t, q); drawMapBase(); buildCalls(); if (!CARS[opt.car]) opt.car = 'yaris'; await loadCars([opt.car], q.ctex); setCar(opt.car); w.boot = true; showroom(); stageUI(); g.state = 'menu'; render(.016); say('Listo', 100); $('load').classList.remove('on'); $('menu').classList.add('on'); store.set('opt', opt);
+  g.models = {}; g.model = null; g.fx = new Fx(s, t, q); W.set(id, { world: w, scene: s, track: t, post: g.post, models: g.models, fx: g.fx }); await warmTex(w, g.r);
+}
+// deja un circuito ya montado listo para usarse
+async function enter(id) {
+  const o = W.get(id); W.delete(id); W.set(id, o); Object.assign(g, o, { model: null }); g.world.enter(); resize(); drawMapBase(); buildCalls(); if (!CARS[opt.car]) opt.car = 'yaris'; await loadCars([opt.car], q.ctex); opt.set = id; setCar(opt.car); g.world.boot = true; showroom(); if (!o.ok) { g.r.setRenderTarget(g.post.rt); g.r.compile(g.scene, g.cam); g.r.setRenderTarget(null); W.get(id).ok = 1; } g.state = 'menu'; render(.016);
+}
+async function loadSet(id) { // cambia de circuito
+  const S = SETS[id], quick = W.has(id); g.state = 'load'; if (!quick) { $('menu').classList.remove('on'); $('load').classList.add('on'); $('lT').textContent = S.t; }
+  park(); if (!S.st[opt.stage]) opt.stage = 'full'; if (!quick) { await build(id, say); say('Preparando los coches…', 90); await new Promise(r => setTimeout(r, 0)); }
+  await enter(id); stageUI(); say('Listo', 100); $('load').classList.remove('on'); $('menu').classList.add('on'); store.set('opt', opt);
+}
+// primera carga: se descarga todo y se montan los circuitos; el elegido, el último
+async function first() {
+  const mb = b => Math.round(b / 1e6), net = (b, n) => say(`Descargando circuitos y coches: ${mb(b)} de ${mb(n)} MB`, b / n * (KEEP > 1 ? 55 : 60)), id = opt.set; $('lT').textContent = 'RacingDriven';
+  if (KEEP < 2) { preload(); return loadSet(id); } // móvil: se juega cuanto antes y el resto baja mientras tanto
+  await preload(net); const L = Object.keys(SETS).filter(k => k !== id).slice(0, KEEP - 1), n = L.length + 1; let i = 0;
+  for (const k of [...L, id]) { const a = 55 + 40 * i / n, p = (t, v) => say(`${SETS[k].t}: ${t}`, a + 40 / n * v / 100); i++; try { park(); await build(k, p); p('últimos retoques…', 95); await new Promise(r => setTimeout(r, 0)); await enter(k); g.state = 'load'; } catch (e) { if (k === id) throw e; console.error(e); W.delete(k); g.world = null; } }
+  opt.set = id; say('Coches…', 96); for (const c of Object.keys(CARS)) await loadCars([c], q.ctex).catch(e => console.error(e));
+  stageUI(); g.state = 'menu'; say('Listo', 100); $('load').classList.remove('on'); $('menu').classList.add('on'); store.set('opt', opt);
 }
 function resize() { const w = innerWidth, h = innerHeight; g.r.setPixelRatio(1); const fx = opt.res === 'fix' || opt.q === 'ultra', d = Math.min(devicePixelRatio || 1, fx ? 2 : q.pr, Math.sqrt((fx ? 8.4e6 : opt.q === 'high' ? 5.2e6 : 2.4e6) / (w * h))), W = Math.round(w * d), H = Math.round(h * d); g.r.setSize(W, H, false); g.post?.size(W * g.k, H * g.k, W, H); g.cam.aspect = w / h; g.cam.updateProjectionMatrix(); }
 function setCar(id) { resetProbe(); opt.car = id; if (g.model) g.scene.remove(g.model.group); if (!g.models[id]) { const k = Object.keys(g.models); if (k.length > 1) { const o = k.find(i => g.models[i] !== g.model) || k[0]; g.models[o].dispose(); delete g.models[o]; } g.models[id] = buildCar(id, g.world, q, opt.set === 'es' || opt.set === 'ka'); } g.model = g.models[id]; g.model.repair(); g.scene.add(g.model.group); g.model.view(false); g.car = new Car(CARS[id], g.track, g.world); }
@@ -158,7 +183,7 @@ function menuUI() { $('cars').innerHTML = ORDER.map(k => `<button class="car" da
   for (const [i, k] of [['oGear', 'gear'], ['oDmg', 'dmg'], ['oAid', 'aid'], ['oQ', 'q'], ['oRes', 'res']]) { $(i).value = opt[k]; $(i).onchange = e => { opt[k] = e.target.value; store.set('opt', opt); if (k === 'q') location.reload(); if (k === 'res') { g.k = opt.res === 'fix' ? 1 : q.k; resize(); } }; } $('cred').textContent = CREDITS; $('go').onclick = () => { snd.start().then(() => snd.set({ type: sndType() })); ready().then(() => { snd.set({ type: sndType() }); if (g.state === 'menu') startRun(); }); }; $('demo2').onclick = () => { snd.start().then(() => snd.set({ type: sndType() })); ready().then(() => { snd.set({ type: sndType() }); if (g.state === 'menu') startRun(true); }); }; $('res').onclick = unpause; $('again').onclick = () => startRun(g.isBot); $('demo').onclick = () => startRun(true); $('quit').onclick = $('eM').onclick = $('exit').onclick = toMenu; $('eA').onclick = () => startRun(g.isBot); $('vol').value = opt.vol; $('vol').oninput = e => { opt.vol = +e.target.value; snd.volume(opt.vol); store.set('opt', opt); }; }
 function stageUI() { const S = SETS[opt.set]; $('mP').textContent = S.p; $('oStage').innerHTML = Object.entries(S.st).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); $('oStage').value = opt.stage; $('oStage').onchange = e => { opt.stage = e.target.value; store.set('opt', opt); }; }
 function toMenu() { if (g.state === 'menu' || g.state === 'load') return; LK.on = LK.k = 0; g.state = 'menu'; for (const i of ['end', 'pause']) $(i).classList.remove('on'); $('hud').classList.remove('on'); $('touch').classList.remove('on'); $('menu').classList.add('on'); snd.quiet(); setCar(opt.car); g.fx.clear(); showroom(); g.world.boot = true; }
-Object.assign(g, { events, camera, hud, dmgTxt, startRun, pickCar, frame, sim, render, toMenu, setCar, showroom, recover, V3: T.Vector3, applyCam });
+Object.assign(g, { loadSet, W, events, camera, hud, dmgTxt, startRun, pickCar, frame, sim, render, toMenu, setCar, showroom, recover, V3: T.Vector3, applyCam });
 addEventListener('unhandledrejection', e => console.error(e.reason));
 const fail = e => { console.error(e); say('No se pudo iniciar: ' + e.message + '. Hace falta un navegador con WebGL 2.', 100); };
 boot().catch(fail);
