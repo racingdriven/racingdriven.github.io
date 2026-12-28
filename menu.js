@@ -44,7 +44,7 @@ export class Menu {
   }
   // ---------------- dibujo
   frame(dt) {
-    const g = this.g, w = g.world, C = g.cam, t = g.track; if (!w || !this.vt?.w) return; dt = Math.min(dt, .05);
+    const g = this.g, w = g.world, C = g.cam, t = g.track; if (!w || !this.vt?.w) return; dt = clamp(dt, 0, .05);
     // vuelo por el circuito: la velocidad la mandan las curvas que vienen
     if (this.s === null || this.on !== t) { this.on = t; const S = Object.values(this.a.SETS[g.opt.set].st), a = t.ka ? 0 : S[Math.floor(Math.random() * S.length)][1]; this.s = t.ka ? t.lapL + 8 : a + 90; this.v = t.ka ? 12 : 34; this.q = null; w.boot = true; g.post.first = true; }
     const top = t.ka ? 27 : t.nu ? 88 : 66, aL = t.ka ? 34 : 38; let vt = top; for (let d = 0; d < 110; d += t.ka ? 2 : 5) { const i = t.idx(this.s + d), K = Math.abs(t.KS[i]); vt = Math.min(vt, Math.sqrt(aL / Math.max(K, 1e-4) + 2 * 26 * Math.max(0, d - 6))); }
