@@ -134,6 +134,7 @@ vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 it(vec3 c){return c/ma
     if (W !== this.W || H_ !== this.H) { this.W = W; this.H = H_; this.bl?.forEach(a => a.dispose()); this.hi?.forEach(a => a.dispose()); this.bl = []; const s = W > 2000 ? 2 : 1; for (let k = 1; k <= 5; k++) this.bl.push(new T.WebGLRenderTarget(Math.max(2, W / s >> k), Math.max(2, H_ / s >> k), H)); this.hi = this.q.taa ? [0, 1].map(() => new T.WebGLRenderTarget(W, H_, H)) : null; this.first = true; }
     LOD.value = this.q.taa ? Math.min(1, w / W) * .72 : 1; LODB.value = Math.max(-1.4, Math.log2(LOD.value));
   }
+  use() { LOD.value = this.q.taa ? Math.min(1, this.w / this.W) * .72 : 1; LODB.value = Math.max(-1.4, Math.log2(LOD.value)); }
   dispose() { this.rt?.dispose(); this.rt?.depthTexture?.dispose(); for (const l of [this.ao, this.bl, this.hi]) l?.forEach(a => a.dispose()); this.ao = this.hi = this.bl = null; this.w = this.W = 0; }
   run(m, rt) { this.quad.material = m; this.r.setRenderTarget(rt); const a = this.r.autoClear; this.r.autoClear = false; this.r.render(this.sc, this.cam); this.r.autoClear = a; }
   render(scene, cam, dt, blur, car) {
