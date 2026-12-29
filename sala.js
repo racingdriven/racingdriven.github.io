@@ -1,4 +1,5 @@
 // Salas: varios jugadores se juntan con un código y corren a la vez, con choques de verdad entre los coches
+import { stall } from './dtrack.js';
 import * as T from './lib/three.module.js';
 import { Car, CARS } from './physics.js';
 import { buildCar, loadCars } from './carmodel.js';
@@ -12,9 +13,9 @@ const G = { GHOST: 1, FIN: 2, DEAD: 4, AIR: 8 };
 
 const nom = p => p.n === 'Invitado' ? 'Invitado ' + (p.ord + 1) : p.n;
 // ---------------- coche de otro jugador
-class Rival {
+export class Rival {
   constructor(g, p, slot) {
-    this.g = g; this.id = p.id; this.n = nom(p); this.cid = p.car; this.slot = slot; this.car = new Car(CARS[p.car], g.track, g.world); this.model = buildCar(p.car, g.world, g.q, ['es', 'ka', 'ba', 'tr'].includes(g.opt.set)); this.model.view(false);
+    this.g = g; this.id = p.id; this.n = nom(p); this.cid = p.car; this.slot = slot; this.car = new Car(CARS[p.car], g.track, g.world); this.model = buildCar(p.car, g.world, g.q, ['es', 'ka', 'ba', 'tr', 'gw', 'dr'].includes(g.opt.set)); this.model.view(false);
     g.scene.add(this.model.group); this.tr = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, on: false })); this.S = null; this.err = [0, 0, 0]; this.dv = [0, 0, 0]; this.p = [0, 0, 0]; this.lin = [0, 0, 0]; this.log = []; this.ghost = false; this.s = 0; this.tot = null; this.out = false; this.cool = 0; this.jx = this.jz = this.jt = 0;
     const c = this.car.c; this.m = c.mass; this.Iy = c.I[1]; this.lab = document.createElement('div'); this.lab.className = 'rlab'; this.lab.textContent = this.n; this.lab.style.setProperty('--c', COL[slot % 4]); $('hud').append(this.lab);
     const w = c; this.bx = new T.Vector3(c.W / 2 + .1, 0, 0); { const lo = -c.cg + .06, hi = (w.big?.[1] || c.Ht) - c.cg + .12, f = this.car.front - .12, r = this.car.rear + .15; this.bx.set(c.W / 2 + .1, (hi - lo) / 2, (r - f) / 2); this.bc = new T.Vector3(0, (hi + lo) / 2, (r + f) / 2); }
@@ -86,6 +87,7 @@ export class Sala {
       case 'ya': if (this.race && this.race.r === o.r && id === this.race.host && Number.isFinite(o.t)) this.race.T0 = o.t; break;
       case 's': if (Array.isArray(o.d) && !this.net.direct(id)) this.race?.riv.get(id)?.take(Float32Array.from(o.d, Number)); break;
       case 'h': this.hit(id, o); break;
+      case 'dr': if (this.race?.r === o.r) g.drag.net(id, o); break;
       case 'fin': if (this.race?.r === o.r && this.race.riv.has(id)) { const v = this.race.riv.get(id); if (o.ok && Number.isFinite(o.t)) v.tot = o.t; else v.out = true; this.board(); } break;
       case 'fuera': if (this.race?.r === o.r) this.gone(id); break;
     }
@@ -111,7 +113,7 @@ export class Sala {
   go(force) { const R = this.race; if (!R || R.host !== this.id || R.T0 || !R.ok.has(this.id)) return; if (!force && R.grid.some(i => !R.ok.has(i) && this.P.has(i))) return; R.T0 = now() + 5700; this.net.cast({ a: 'ya', r: R.r, t: R.T0 }); }
   clk() { const R = this.race; return now() + (R && R.host !== this.id ? this.off : 0); }
   spot(id) { // parrilla de dos en dos, uno al lado del otro
-    const R = this.race, g = this.g, k = Math.max(0, R.grid.indexOf(id)), row = k >> 1, rows = R.grid.length + 1 >> 1, W = Math.max(g.car.hw, ...g.riv.map(r => r.car.hw)), Lm = Math.max(g.car.rear - g.car.front, ...g.riv.map(r => r.car.rear - r.car.front)) + 3; let s = g.track.ka ? -2.8 - Lm / 2 - row * Lm : g.st.a + (rows - 1 - row) * Lm - (g.st.a ? 0 : 1); const d = (k & 1 ? 1 : -1) * Math.max(W + .3, Math.min(1.7, g.track.HW[g.track.idx(g.track.ka ? -5 : Math.max(0, s))] - W - .3)); return [s, R.grid.length === 1 ? 0 : d];
+    if (this.g.track.dr) return stall(Math.max(0, this.race.grid.indexOf(id))); const R = this.race, g = this.g, k = Math.max(0, R.grid.indexOf(id)), row = k >> 1, rows = R.grid.length + 1 >> 1, W = Math.max(g.car.hw, ...g.riv.map(r => r.car.hw)), Lm = Math.max(g.car.rear - g.car.front, ...g.riv.map(r => r.car.rear - r.car.front)) + 3; let s = g.track.ka ? -2.8 - Lm / 2 - row * Lm : g.st.a + (rows - 1 - row) * Lm - (g.st.a ? 0 : 1); const d = (k & 1 ? 1 : -1) * Math.max(W + .3, Math.min(1.7, g.track.HW[g.track.idx(g.track.ka ? -5 : Math.max(0, s))] - W - .3)); return [s, R.grid.length === 1 ? 0 : d];
   }
   gridUp() { const g = this.g; g.car.place(...this.spot(this.id)); for (const r of g.riv) r.place(...this.spot(r.id)); g.car.riv = g.riv; this.gh = 0; this.hits = []; }
   get cd() { const R = this.race; return R?.T0 ? (R.T0 - this.clk()) / 1000 : 99; }
@@ -129,7 +131,7 @@ export class Sala {
   }
   // el otro ha notado un golpe conmigo: si aquí no se ha notado igual, se aplica lo que falta
   hit(id, o) { const r = this.race?.riv.get(id); if (!r || !Array.isArray(o.j) || !Array.isArray(o.p) || ![...o.j, ...o.p].every(Number.isFinite) || o.p.length !== 3 || this.hits.length > 20) return; this.hits.push({ r, j: o.j, p: o.p, t: now(), at: now() + 90 }); }
-  feel({ r, j, p, t }) { const g = this.g, c = g.car; if (this.gh || !this.race || !['run', 'count'].includes(g.state) || Math.hypot(c.pos[0] - r.car.pos[0], c.pos[2] - r.car.pos[2]) > 14) return; const J = Math.hypot(j[0], j[1]); if (J < 1) return; const u = [j[0] / J, j[1] / J]; let f = 0; r.log = r.log.filter(l => t - l[0] < 500); for (const l of r.log) if (l[0] > t - 260) f += l[1] * u[0] + l[2] * u[1]; const d = J - Math.max(0, f); if (d < J * .25) return; const k = Math.min(d, c.c.mass * 12); c.golpe(u[0] * k, u[1] * k, [clamp(p[0], -c.hw, c.hw), 0, clamp(p[2], c.front, c.rear)]); r.log.push([now(), u[0] * k, u[1] * k]); }
+  feel({ r, j, p, t }) { const g = this.g, c = g.car; if (this.gh || !this.race || !['run', 'count'].includes(g.state) || Math.hypot(c.pos[0] - r.car.pos[0], c.pos[2] - r.car.pos[2]) > 14) return; const J = Math.hypot(j[0], j[1]); if (J < 1) return; const u = [j[0] / J, j[1] / J]; let f = 0; r.log = r.log.filter(l => t - l[0] < 500); for (const l of r.log) if (l[0] > t - 260) f += l[1] * u[0] + l[2] * u[1]; const d = J - Math.max(0, f); if (d < J * .25) return; if (g.drag.on && g.drag.me.hold) return; const k = Math.min(d, c.c.mass * 12); c.golpe(u[0] * k, u[1] * k, [clamp(p[0], -c.hw, c.hw), 0, clamp(p[2], c.front, c.rear)]); r.log.push([now(), u[0] * k, u[1] * k]); }
   labels() { const g = this.g, C = g.cam; for (const r of g.riv) { const c = r.car, l = r.lab; v1.set(c.pos[0], c.pos[1] + (c.c.big?.[1] || c.c.Ht) - c.c.cg + .45, c.pos[2]); const d = v1.distanceTo(C.position); v1.project(C); const on = !r.off && v1.z < 1 && Math.abs(v1.x) < 1.1 && Math.abs(v1.y) < 1.1 && d < 220 && d > 2.5; l.style.display = on ? '' : 'none'; if (on) { l.style.transform = `translate(${((v1.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v1.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; l.style.opacity = clamp(1.3 - d / 180, .35, 1); } } }
   sound() { const g = this.g, C = g.cam.position; let b = null, bd = 1e9; for (const r of g.riv) { const d = r.off ? 1e9 : Math.hypot(r.car.pos[0] - C.x, r.car.pos[1] - C.y, r.car.pos[2] - C.z); if (d < bd) { bd = d; b = r; } } if (!b || bd > 180 || g.state === 'menu') { this.a.snd.rival(null); return; } const c = b.car, vr = ((c.pos[0] - C.x) * (c.v[0] - g.car.v[0]) + (c.pos[2] - C.z) * (c.v[2] - g.car.v[2])) / Math.max(1, bd); this.a.snd.rival({ type: this.a.sndType(b.cid), rpm: Math.max(700, c.rpm) * 340 / (340 + clamp(vr, -90, 90)), thr: c.thr, speed: 0, on: b.dead ? 0 : .75 / (1 + bd / 13) }); }
   order() { const g = this.g, R = this.race, L = [{ me: 1, n: this.me ? nom(this.me) : 'Tú', s: g.car.s, v: g.car.speed, tot: R.my?.ok ? R.my.t : null, out: R.my && !R.my.ok }, ...g.riv.map(r => ({ r, n: r.n, s: r.s, v: r.car.speed, tot: r.tot, out: r.out || r.off }))]; return L.sort((a, b) => (a.tot === null) - (b.tot === null) || (a.tot !== null ? a.tot - b.tot : (a.out ? 1 : 0) - (b.out ? 1 : 0) || b.s - a.s)); }
@@ -137,7 +139,7 @@ export class Sala {
   finish(ok, t) { const R = this.race; if (!R) return; R.my = { ok, t }; this.net.cast({ a: 'fin', r: R.r, ok, t }); this.board(); }
   // clasificación en la tarjeta final
   board() {
-    const R = this.race, g = this.g; if (!R?.my) return; const L = this.order(), i = L.findIndex(p => p.me), open = L.some(p => !p.me && p.tot === null && !p.out), tb = $('eP'); tb.replaceChildren(); tb.hidden = false; L.forEach((p, k) => { const tr = tb.insertRow(); if (p.me) tr.className = 'yo'; tr.insertCell().textContent = p.tot !== null ? `${k + 1}.º` : '–'; tr.insertCell().textContent = p.n; tr.insertCell().textContent = p.tot !== null ? this.a.fmt(p.tot) : p.out ? 'Fuera' : 'En carrera'; });
+    const R = this.race, g = this.g; if (!R?.my) return; const L = this.order(), i = L.findIndex(p => p.me), open = L.some(p => !p.me && p.tot === null && !p.out), tb = $('eP'); tb.replaceChildren(); tb.hidden = false; L.forEach((p, k) => { const tr = tb.insertRow(); if (p.me) tr.className = 'yo'; tr.insertCell().textContent = p.tot !== null ? `${k + 1}.º` : '–'; tr.insertCell().textContent = p.n; tr.insertCell().textContent = p.tot !== null ? (g.track.dr ? p.tot.toFixed(3).replace('.', ',') + ' s' : this.a.fmt(p.tot)) : p.out ? 'Fuera' : 'En carrera'; });
     $('eT').textContent = !R.my.ok ? 'Abandono' : i ? `Has quedado ${i + 1}.º` : open ? 'De momento, primero' : 'Has ganado'; const b = $('eA'); b.disabled = !this.isHost || open; b.textContent = open ? 'Esperando a que lleguen' : this.isHost ? 'Otra carrera' : `Esperando a ${this.host ? nom(this.host) : 'los demás'}`; $('eM').textContent = 'Volver a la sala';
   }
   gone(id) { const r = this.race?.riv.get(id); if (r) { r.left = true; if (r.tot === null) r.out = true; this.board(); } this.race?.ok.add(id); this.go(); }

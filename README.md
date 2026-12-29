@@ -1,12 +1,18 @@
 # RacingDriven
 
-Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto), el Nürburgring Nordschleife, un tramo de raid inspirado en la Baja Aragón, otro con barro, vados y saltos en Transilvania y un circuito de karting, con dieciséis vehículos.
+Juego de carreras en 3D para el navegador: Ouninpohja (Finlandia, grava), Riudecanyes (Catalunya, asfalto), el Nürburgring Nordschleife, un tramo de raid inspirado en la Baja Aragón, otro con barro, vados y saltos en Transilvania, la subida de Goodwood, un cuarto de milla americano y un circuito de karting, con dieciséis vehículos.
 
 **Jugar:** https://racingdriven.github.io/
 
-Flechas o WASD para conducir, Espacio para el freno de mano, C cambia de cámara, arrastra con el ratón para ver el coche por fuera, R vuelve a la carretera, T vuelve a empezar desde la salida y Esc pausa. También funciona con mando y en el móvil.
+Flechas o WASD para conducir, Espacio para el freno de mano, C cambia de cámara, arrastra con el ratón para ver el coche por fuera, R vuelve a la carretera, T vuelve a empezar desde la salida, E y Q suben y bajan marcha en secuencial y Esc pausa. También funciona con mando y en el móvil.
 
 La web se actualiza sola con cada cambio en la rama `main`. No hace falta compilar nada; para probarlo en local basta con servir esta carpeta, por ejemplo con `python3 -m http.server`.
+
+## Cuarto de milla
+
+`drag.js` lleva la carrera (número, megafonía, árbol de luces, resguardo de tiempos y salas), `drun.js` cada coche en su calle y el piloto automático, `dtrack.js` el agarre de la pista y `dworld.js` el decorado. Siempre se corre en secuencial. `ETS`, en `drag.js`, guarda el tiempo de cada coche para buscarle rival: al añadir un coche hay que completarlo.
+
+`gw.js` pone las balas de paja, la mansión, el muro y las gradas de Goodwood.
 
 ## Estadísticas
 
@@ -29,6 +35,8 @@ En `physics.js`, un coche con `ev` es eléctrico: par inmediato en cada eje, sin
 - Los demás modelos de coches, de sus respectivos autores.
 - Nordschleife: relieve, láser y ortofoto © GeoBasis-DE / LVermGeoRP (dl-de/by-2-0), con datos preparados por el proyecto [Nordschleife-Unity](https://github.com/linyinan11111-dotcom/Nordschleife-Unity), y © colaboradores de OpenStreetMap (ODbL).
 - Baja: inspirada en la zona de Gea de Albarracín, no es el recorrido oficial. Relieve de Terrain Tiles (Mapzen; EU-DEM, Copernicus); caminos y usos del suelo © colaboradores de OpenStreetMap (ODbL), a través de Overture Maps.
+- Goodwood: contiene información del sector público con licencia Open Government Licence v3.0 (LiDAR © Environment Agency). Relieve lejano de Terrain Tiles; trazado, edificios y usos del suelo © colaboradores de OpenStreetMap (ODbL), a través de Overture Maps. El lado y el largo exactos del muro de sílex son aproximados.
+- Cuarto de milla: pista inventada, con medidas y luces como las de las pistas americanas.
 - Transilvania: colinas al sureste de Sighișoara (Rumanía), zona por la que ha pasado el Balkan Offroad Rallye. El trazado es inventado y el barro, los vados y los saltos están añadidos para el juego. Mismas fuentes de datos que la Baja.
 - [three.js](https://threejs.org) (MIT).
 

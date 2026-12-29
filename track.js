@@ -12,7 +12,7 @@ export function noise2(x, y) {
 
 export class Track {
   constructor(data, ground, mask, bin) {
-    this.d = data; this.nu = data.theme === 'nu'; this.es = data.theme === 'es' || this.nu; this.ba = data.theme === 'ba'; this.tr = data.theme === 'tr'; this.mk = data.mk || 30; this.ground = ground; this.grip = this.es ? 1.36 : 1; this.mask = mask; this.g = data.grid;
+    this.d = data; this.nu = data.theme === 'nu'; this.gw = data.theme === 'gw'; this.dr = data.theme === 'dr'; this.es = data.theme === 'es' || this.nu || this.gw || this.dr; this.ba = data.theme === 'ba'; this.tr = data.theme === 'tr'; this.mk = data.mk || 30; this.ground = ground; this.grip = this.es ? 1.36 : 1; this.mask = mask; this.g = data.grid;
     const n = this.n = data.x.length; this.step = data.step; this.pre = data.pre; this.length = data.len;
     if (bin) { const B = data.bin, get = (k, T) => new T(bin.slice(B[k][0], B[k][0] + B[k][1] * T.BYTES_PER_ELEMENT)); this.CR = get('cross', Int16Array); this.SD = get('side', Uint16Array); this.RL = get('rail', Uint8Array); this.KB = get('kerb', Uint8Array); this.CN = get('con', Int8Array); this.TN = get('tone', Uint8Array); this.TXY = get('txy', Uint16Array); this.TH = get('th', Uint8Array); }
     const X = this.X = new Float64Array(n), Z = this.Z = new Float64Array(n), H = this.H = Float64Array.from(data.z);
@@ -126,7 +126,7 @@ export class Track {
     const e = ad - w, Rg = this.lerp(o.d > 0 ? this.ER : this.EL, o); // más allá del borde: arcén, cuneta, contratalud y terreno
     if (this.es && this.cold2[o.i]) for (const q of this.rings) if (o.i >= q.a - 6 && o.i <= q.b + 6) { const D = Math.hypot(x - q.x, z - q.z); if (D < q.r - w + .2) return this.H[o.i] + .09 * smooth(0, .5, q.r - w + .2 - D) + 1.1 * smooth(1.8, 9, q.r - w - D); }
     if (e > Rg + 8) return this.groundH(x, z);
-    const fl = this.flatAt(x, z), sc = Math.min(1, Rg / 7), dep = this.es || this.ba ? (.10 + .22 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl) * sc : (.42 + .34 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl * .92) * sc;
+    const fl = this.flatAt(x, z), sc = Math.min(1, Rg / 7), dep = this.gw ? .05 : this.es || this.ba ? (.10 + .22 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl) * sc : (.42 + .34 * noise2(o.s / 45, o.d > 0 ? 9 : 2)) * (1 - fl * .92) * sc;
     const ditch = -dep * smooth(.6, 2.0, e) * (1 - smooth(2.4, 5, e)) - .05 * smooth(0, .5, e);
     const gr = this.groundH(x, z), t = smooth(Math.min(1.8, Rg * .3), Rg, e);
     h += ditch; h = h + (gr - h) * t;

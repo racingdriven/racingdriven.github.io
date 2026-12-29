@@ -30,6 +30,18 @@ export const THEMES = {
     trees: ['spruce1', 'spruce2', 'spruce3', 'pine1', 'birch1', 'birch2', 'broad', 'oak', 'hazel', 'bush3', 'bush1'], bark: [0, 0, 0, 1, 2, 3, 3, 4, 5, 5, 5], rad: [.17, .16, .07, .19, .13, .11, .2, .3, .08, 0, 0], bush: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
     scale: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], canopy: [[.034, .055, .018], [.024, .030, .010]], canopyH: 20
   },
+  gw: { // Sussex, tarde despejada de julio
+    sky: 'sky_fi', el: 46, az: [-.70, -.40], skyGain: 1.25, skyTint: [.90, 1.0, 1.03], ground: [.08, .11, .04], sun: [10.6, 9.6, 7.8], env: 1.32, exposure: .88, grade: [1.03, 1.0, .95],
+    fog: [.54, .67, .84], fogSun: [1.05, .86, .60], cloud: .34, fogD: .00022, fogK: .003, fogY: 60, gr: 'g_nu', grass: 'gr_fi', imp: 'nu',
+    trees: ['spruce1', 'spruce2', 'spruce3', 'pine1', 'birch1', 'birch2', 'broad', 'oak', 'hazel', 'bush3', 'bush1'], bark: [0, 0, 0, 1, 2, 3, 3, 4, 5, 5, 5], rad: [.17, .16, .07, .19, .13, .11, .2, .3, .08, 0, 0], bush: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+    scale: [1, 1, 1, 1, 1, 1, 1.1, 1.1, 1, 1, 1], canopy: [[.040, .064, .020], [.026, .034, .010]], canopyH: 14
+  },
+  dr: { // California interior, última hora de la tarde: sierras secas y sol dorado
+    sky: 'sky_es', el: 34, az: [.80, .45], skyGain: 1.08, skyTint: [.92, .98, 1.05], ground: [.24, .20, .13], sun: [11.8, 10.0, 7.6], env: 1.3, exposure: .78, grade: [1.04, 1.0, .94],
+    fog: [.64, .67, .74], fogSun: [1.3, 1.0, .66], fogD: .00016, fogK: .0016, fogY: 40, gr: 'g_es', grass: 'gr_es', imp: 'es',
+    trees: ['aleppo1', 'aleppo2', 'oak', 'olive', 'hazel', 'broad', 'cypress', 'bush1', 'bush2', 'bush3', 'vine'], bark: [1, 1, 4, 4, 5, 3, 5, 5, 5, 5, 5], rad: [.17, .12, .3, .3, .08, .2, .3, 0, 0, 0, .04], bush: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0],
+    scale: [.62, .66, .55, .6, 1, .9, .5, .9, .85, .8, 1], canopy: [[.070, .070, .034], [.034, .030, .014]], canopyH: 3
+  },
   ka: { // afueras de Moscú, tarde despejada de verano
     sky: 'sky_fi', el: 41, az: [-.55, .62], skyGain: 1.25, skyTint: [.88, 1.0, 1.04], ground: [.08, .10, .045], sun: [10.4, 9.3, 7.7], env: 1.32, exposure: .88, grade: [1.03, 1.0, .95],
     fog: [.50, .64, .84], fogSun: [1.05, .86, .60], fogD: .00045, fogK: .004, fogY: 0, cloud: .30, gr: 'g_nu', grass: 'gr_fi', imp: 'nu',

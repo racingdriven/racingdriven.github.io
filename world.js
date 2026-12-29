@@ -49,7 +49,7 @@ export class World {
   // al salir de un circuito que se queda montado se sueltan los mapas de sombras
   park() { for (const L of this.suns || []) if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; } }
   constructor(track, renderer, scene, q, theme) {
-    this.t = track; this.r = renderer; this.scene = scene; this.q = q; this.th = THEMES[theme]; this.id = theme; this.nu = theme === 'nu'; this.cells = new Map(); this.chunks = new Map(); this.strips = new Map(); this.col = new Map(); this.time = { value: 0 }; this.cam = { value: new T.Vector3() };
+    this.t = track; this.r = renderer; this.scene = scene; this.q = q; this.th = THEMES[theme]; this.id = theme; this.nu = theme === 'nu'; this.gw = theme === 'gw'; this.dr = theme === 'dr'; this.esL = theme === 'es' || theme === 'ba' || this.dr; this.baL = theme === 'ba' || this.dr; this.cells = new Map(); this.chunks = new Map(); this.strips = new Map(); this.col = new Map(); this.time = { value: 0 }; this.cam = { value: new T.Vector3() };
     this.near3D = { value: q.near }; this.broken = new Set(); this.objs = new Map(); this.dead = []; this.enter(); }
   enter() { // también al volver a un circuito ya montado: el sol y los trozos de shader dependen de cada uno
     setOwner(this); const el = this.th.el * Math.PI / 180, az = this.th.az, l = Math.hypot(...az); SUN.set(az[0] / l * Math.cos(el), Math.sin(el), az[1] / l * Math.cos(el)); patchChunks(this.th); T.Material.prototype.customProgramCacheKey = KEY(this.id);
@@ -92,8 +92,8 @@ export class World {
   }
   // ---------------- suelo: ocho materiales escaneados mezclados por relieve
   terrainMat() {
-    const nz = this.nz = X.noiseTex(), es = this.id === 'es', ba = this.id === 'ba', nu = this.nu; const m = this.tm = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 }); const U = { tC: { value: this.gC }, tH: { value: this.gN }, tN: { value: nz }, uC: this.cam, uLb: LOD }; if (nu) U.tP = { value: this.tPaint };
-    m.defines = { STANDARD: '', [nu ? 'NU' : es ? 'ES' : ba ? 'BA' : this.t.tr ? 'TR' : 'FI']: 1 }; if (this.q.hq) m.defines.HQ = 1; if (this.q.det) m.defines.DET = 1;
+    const nz = this.nz = X.noiseTex(), es = this.id === 'es' || this.gw || this.dr, ba = this.id === 'ba', nu = this.nu; const m = this.tm = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 }); const U = { tC: { value: this.gC }, tH: { value: this.gN }, tN: { value: nz }, uC: this.cam, uLb: LOD }; if (nu) U.tP = { value: this.tPaint };
+    m.defines = { STANDARD: '', [nu ? 'NU' : es ? 'ES' : ba ? 'BA' : this.t.tr ? 'TR' : 'FI']: 1 }; if (this.gw) m.defines.GW = 1; if (this.dr) m.defines.DR = 1; if (this.q.hq) m.defines.HQ = 1; if (this.q.det) m.defines.DET = 1;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifdef NU\nattribute vec4 aX;varying vec4 vX;\n#endif\nattribute vec4 aW;attribute vec4 aR;varying vec4 vW;varying vec4 vR;varying vec2 vUvm;varying vec3 vWPos;varying vec3 vWN;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvW=aW;vR=aR;\n#ifdef NU\nvX=aX;\n#endif\nvUvm=uv;vWN=normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -176,8 +176,24 @@ side=smoothstep(.42,.6,vW.w+(n2.g-.5)*.3);
           float cr=smoothstep(.018,.0,abs(texture2D(tN,u/7.04).g-.5))*smoothstep(.5,.7,n1.b);a.c*=1.-cr*.55*det;
           float wear=smoothstep(.24,.52,n3.r*.55+n2.b*.45);float px=max(fwidth(vR.x),.012);
           float ln=0.;if(hw>2.75)ln=smoothstep(.05+px,.05,abs(ad-hw+.28));if(hw>2.95)ln=max(ln,smoothstep(.05+px,.05,ad)*step(fract(s/9.),.42));if(hw>8.)ln=0.;
+#if defined(GW)||defined(DR)
+ln=0.;
+#endif
+
           a.c=mix(a.c,vec3(.50,.49,.46),ln*wear*.85);
           float dirt=clamp(smoothstep(hw-.55,hw+.05,ad+(n2.r-.5)*.8)+smoothstep(.02,.055,abs(vR.w))*smoothstep(hw-1.6,hw-.3,ad+(n2.g-.5))*.9,0.,1.);
+
+#ifdef GW
+dirt*=.30;a.c*=vec3(.92,.91,.90);
+#endif
+#ifdef DR
+          { // hormigón claro en la salida, asfalto después y dos carriles de goma en cada calle
+            float S=-vWPos.z,ln2=abs(abs(vR.x)-4.4),fr=texture2D(tN,vec2(vR.x*.9,S*.0035)).r,g_=dot(a.c,vec3(.33));float cn=smoothstep(-22.,-21.6,S)*(1.-smoothstep(200.,200.4,S));
+            vec3 cc=vec3(.44,.42,.385)*(.70+g_*1.9)*(.88+.22*n1.r);float jt=smoothstep(.035+px,.012,abs(fract(S/6.1)-.5)*6.1);a.c=mix(a.c*1.15,cc*(1.-jt*.35),cn);
+            float gr=exp(-pow((ln2-.78)/.42,2.)),wd_=1.-smoothstep(1.3,2.7,ln2);float amt=smoothstep(-24.,-8.,S)*mix(1.,.42,smoothstep(20.,420.,S))*(1.-smoothstep(520.,900.,S)*.7);a.c*=1.-amt*clamp(gr*(.55+.5*smoothstep(.3,.7,fr))+wd_*.30,0.,.86);
+            float w_=smoothstep(-14.6,-14.2,S)*(1.-smoothstep(-9.2,-8.8,S))*(1.-smoothstep(2.6,3.4,ln2));a.c*=1.-w_*.45;rb=max(rb,w_*1.4);dirt=0.;patch_=0.;
+          }
+#endif
           M b=rd(1.,u,2.2,n2.b);add(C,N,W,R,a,road*(1.-dirt*.75),mix(.80,.66,max(rut*.7,rb)),.75);add(C,N,W,R,b,road*dirt*.8,.97,1.1);
         }
         if(side>.004&&road<.99){M b=rd(0.,u,1.76,n1.b);b.c*=.80+n1.r*.30;add(C,N,W,R,b,side*(1.-road),.85,.8);}
@@ -201,6 +217,8 @@ float land=(1.-road)*(1.-side);
 #ifdef TR
 bare=max(bare,isS*(.35+.65*vR.w)*(1.-smoothstep(.4,3.4,e+(n2.r-.5)*3.2)));
 #endif
+          #elif defined(GW)
+          float vg=isS*(1.-smoothstep(9.,22.,e+(n2.r-.5)*3.));wf*=1.-vg;wa*=1.-vg;wy=mix(wy,1.,vg);float rock=smoothstep(.62,.8,sl+(n2.g-.5)*.2);float bare=clamp(isS*exp(-pow((e-.15-(n2.r-.5)*.4)/.30,2.))*.6+smoothstep(.40,.6,sl)*.4,0.,1.);
           #elif defined(BA)
           float vg=isS*(1.-smoothstep(1.0,4.,e+(n2.r-.5)*3.));wf*=1.-vg*.8;wa*=1.-vg;wy=mix(wy,1.,vg*.8);float rock=smoothstep(.22,.36,sl+(n2.g-.5)*.16);float bare=clamp(vg*.55+smoothstep(.06,.20,sl)*.7+smoothstep(.40,.66,n1.g*.6+n2.g*.4)*.95,0.,1.);
           #else
@@ -225,7 +243,11 @@ a.c*=.85+n2.r*.3;add(C,N,W,R,a,k*bare,.96,1.);}
             float rows=.5+.5*sin(u.x*3.9+n1.g*2.);a.c*=(.85+n1.r*.4)*(.88+rows*.18*det);
             #endif
             add(C,N,W,R,a,k*wa,.96,1.);}
-          if(k*wy>.01){float mx=smoothstep(.40,.62,n1.r*.6+n2.g*.4);M a=rd(2.,u,2.2,n1.b);M b=rd(7.,u,3.52,n2.b);
+          if(k*wy>.01){float mx=smoothstep(.40,.62,n1.r*.6+n2.g*.4);M a=rd(GL,u,2.2,n1.b);M b=rd(7.,u,3.52,n2.b);
+#ifdef GW
+mx*=.35;a.c*=vec3(.62,.80,.50);b.c*=vec3(.8,1.05,.62);if(isS>.5)a.c*=1.+.10*(step(.5,fract(e/3.6))-.5)*step(1.,e)*step(e,20.);
+#endif
+
 #ifdef BA
 mx=max(mx,.86);b.c*=vec3(1.16,1.04,.80);
 #endif
@@ -238,7 +260,7 @@ a.c*=.82+n1.g*.36;b.c*=.82+n1.g*.36;add(C,N,W,R,a,k*wy*(1.02-mx),.95,1.);add(C,N
 #ifdef TR
 diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*.86);gRo=mix(gRo*.92,.06,gP);gNor.xy*=1.-gP*.94;
 #endif
-`.replace('EDG', es ? '.35' : '.95'))
+`.replace('EDG', this.gw || this.dr ? '.10' : es ? '.35' : '.95').replace('GL,', this.gw ? '4.,' : '2.,'))
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gRo,.05,1.);')
         .replace('#include <normal_fragment_maps>', `{vec3 wn=normalize(vWN);vec3 p=normalize(vec3(wn.x+gNor.x*.85,wn.y,wn.z+gNor.y*.85));normal=normalize((viewMatrix*vec4(p,0.)).xyz);}`);
     };
@@ -260,7 +282,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
     const t = this.t; let f = 0, a = 0, y = 0, r = 0; for (const [dx, dz] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) { const m = t.maskAt(x + dx, z + dz); if (m === 11) { if (t.tr) r++; continue; } if (m === 1 || m === 8) a++; else if (m === 3 || m === 5 || m === 4 || m === 9 || this.clear(x + dx, z + dz)) y++; else if (m === 6 || m === 10) { if (this.nu && this.onTrack(x + dx, z + dz)) y++; else r++; } else f++; } W[q] = f / 5; W[q + 1] = a / 5; W[q + 2] = y / 5; W[q + 3] = !t.es && !t.ba && t.flatAt(x, z) > .3 && t.maskAt(x, z) !== 3 ? Math.max(r / 5, t.flatAt(x, z)) : r / 5;
   }
   clear(x, z) { // claros del bosque y jardines junto a las casas
-    if (!this.nu && noise2(x / 190 + 31, z / 190 + 7) > .80) return true; const L = this.houseCells && this.houseCells.get(Math.floor(x / 40) * 10007 + Math.floor(z / 40)); if (L) for (const b of L) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < b[2]) return true; return false;
+    if (!this.nu && !this.gw && noise2(x / 190 + 31, z / 190 + 7) > .80) return true; const L = this.houseCells && this.houseCells.get(Math.floor(x / 40) * 10007 + Math.floor(z / 40)); if (L) for (const b of L) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < b[2]) return true; return false;
   }
   grid(cx, cz) {
     const S = 200, n = 20, t = this.t, ox = cx * S, oz = cz * S, C = n + 1, P = new Float32Array(C * C * 3), N = new Float32Array(C * C * 3), U = new Float32Array(C * C * 2), W = new Float32Array(C * C * 4), R = new Float32Array(C * C * 4); const bx = Math.floor(ox / 704) * 704, bz = Math.floor(oz / 704) * 704; let q = 0, o = {};
@@ -269,7 +291,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
     const I = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const a = r * C + c, b = a + 1, d = a + C, e = d + 1; I.push(a, d, b, b, d, e); } return this.tmesh(P, N, U, W, R, I, ox, oz);
   }
   far() { // relieve lejano con dosel de bosque; se descarta cerca de la cámara
-    const t = this.t, G = t.g, st = 4, w = Math.floor(G.w / st), h = Math.floor(G.h / st), P = new Float32Array(w * h * 3), C = new Float32Array(w * h * 3), th = this.th, es = this.id === 'es' || this.id === 'ba', ba = this.id === 'ba'; let q = 0;
+    const t = this.t, G = t.g, st = 4, w = Math.floor(G.w / st), h = Math.floor(G.h / st), P = new Float32Array(w * h * 3), C = new Float32Array(w * h * 3), th = this.th, es = this.esL, ba = this.baL; let q = 0;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = G.x0 + i * st * 10, z = -(G.y0 + j * st * 10), m = t.maskAt(x, z), forest = (m === 0) && !this.clear(x, z); let y = t.groundH(x, z) + (forest ? th.canopyH + noise2(x / 60, z / 60) * 5 : es ? .5 : -.6); P[q * 3] = x; P[q * 3 + 1] = y; P[q * 3 + 2] = z; const n = noise2(x / 140, z / 140), k = noise2(x / 45 + 9, z / 45), a = th.canopy[0], b = th.canopy[1]; const c = forest ? a.map((v, r) => v + b[r] * (n * .7 + k * .5 - .3)) : m === 2 ? [.05, .09, .12] : ba ? (m === 1 ? [.27, .205 + n * .03, .10] : [.20 + n * .04, .165 + n * .03, .085]) : es ? (m === 1 || m === 8 ? [.20, .15 + n * .03, .075] : [.10, .10, .045]) : m === 1 ? [.20, .19, .06] : [.085, .10, .035]; C.set(c, q * 3); q++; }
     const I = []; for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i, b = a + 1, d = a + w, e = d + 1; I.push(a, b, d, b, e, d); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
     const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); m.onBeforeCompile = s => { s.uniforms.uC = this.cam; s.uniforms.tN = { value: this.nz }; s.uniforms.uF = { value: this.q.trees }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos=transformed;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;uniform vec3 uC;uniform sampler2D tN;uniform float uF;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat dd=distance(uC.xz,vWPos.xz);if(dd<uF-90.)discard;float a=texture2D(tN,vWPos.xz/150.).b,b=texture2D(tN,vWPos.zx/47.).b;float c_=texture2D(tN,vWPos.xz/21.).b,d_=texture2D(tN,vWPos.zx/620.).b;float ff=1.-smoothstep(1500.,5200.,dd);diffuseColor.rgb*=(.35+a*.6+b*.75)*mix(1.,mix(.42,1.42,smoothstep(.36,.62,c_)),ff*.85);diffuseColor.rgb*=mix(vec3(.80,.90,.72),vec3(1.22,1.08,.98),smoothstep(.35,.65,d_));'); };
@@ -323,7 +345,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
   }
   // densidad y especie por celda de 50 m, determinista. Ocho valores por árbol: x y z escala especie tono giro distancia-al-borde
   cell(cx, cz) {
-    const key = cx * 100003 + cz; let c = this.cells.get(key); if (c) return c; const t = this.t, S = 50, A = [], ox = cx * S, oz = cz * S, o = {}, th = this.th, es = this.id === 'es' || this.id === 'ba', ba = this.id === 'ba'; t.locate(ox + 25, oz + 25, -1, o); const dc = o.i < 0 ? 300 : Math.abs(o.d), near = dc < 110;
+    const key = cx * 100003 + cz; let c = this.cells.get(key); if (c) return c; const t = this.t, S = 50, A = [], ox = cx * S, oz = cz * S, o = {}, th = this.th, es = this.esL, ba = this.baL; t.locate(ox + 25, oz + 25, -1, o); const dc = o.i < 0 ? 300 : Math.abs(o.d), near = dc < 110;
     const put = (x, z, k, s, tn, an, orchard, real) => { let ed = 999; if (near && real) { t.locate(x, z, -1, o); if (o.i >= 0) { ed = Math.abs(o.d) - t.lerp(t.HW, o); const rl = t.RL[o.i * 2 + (o.d > 0 ? 0 : 1)]; if (ed < Math.max(1.9, rl === 255 ? 0 : rl / 20 + .7)) return; } } else if (near) { t.locate(x, z, -1, o); if (o.i >= 0) { ed = Math.abs(o.d) - t.lerp(t.HW, o); const mg = th.bush[k] ? 2.6 + noise2(o.s / 23, o.d > 0 ? 8 : 3) * 2.5 : orchard ? 4.6 : (es ? 3.6 : 4.3) + noise2(o.s / 38, o.d > 0 ? 5 : 1) * (es ? 4.5 : 5.5); if (ed < mg) return; if (Math.abs(t.flatAt(x, z)) > .05) return; if (this.keep && this.keep(o.s, o.d, ed)) return; if (t.noTree && t.noTree(o.i, x, z)) return; } } const y = near ? t.heightAt(x, z, -1, false) : t.groundH(x, z); A.push(x, y - .08, z, s * th.scale[k], k, tn, an, ed); };
     if (this.nu && this.cellNU(cx, cz, dc, put)) { c = { x: ox + 25, z: oz + 25, a: new Float32Array(A), n: A.length / 8, m: null }; this.cells.set(key, c); return c; }
     if (es) { // olivos, avellanos y viñas en hileras
@@ -337,6 +359,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
       if (es) {
         const scr = m === 5 || cl; if (e > (ba ? scr ? .12 + .30 * noise2(x / 70 + 3, z / 70) : .50 : scr ? .55 : .94)) continue; const f = noise2(x / 110, z / 110), g = noise2(x / 34 + 50, z / 34);
         if (scr) k = h2 < .10 ? 2 : h2 < .18 ? 0 : h2 < .45 ? 7 : h2 < .75 ? 8 : 9; else if (f > .46) k = h2 < .50 ? 0 : h2 < .72 ? 1 : h2 < .82 ? 2 : h2 < .92 ? 7 : 8; else k = h2 < .42 ? 2 : h2 < .58 ? 0 : h2 < .66 ? 5 : h2 < .84 ? 7 : 9; if (ba) k = scr ? h2 < .05 ? 0 : h2 < .22 ? 6 : h2 < .27 ? 2 : h2 < .58 ? 7 : h2 < .84 ? 8 : 9 : h2 < .30 ? 6 : h2 < .52 ? 0 : h2 < .62 ? 1 : h2 < .74 ? 2 : 7; if (dc > 160 && k > 6) k = k === 7 ? 2 : 0; s = .62 + .62 * a * (.6 + g * .6);
+      } else if (this.gw) { // hayas y robles de parque inglés: bosque cerrado arriba, ejemplares sueltos en el césped
+        const park = m === 5 || m === 4; if (e > (park ? .022 : .84)) continue; const f = noise2(x / 95, z / 95), g = noise2(x / 38 + 50, z / 38); let ed = 999; if (near) { t.locate(x, z, -1, o); if (o.i >= 0) ed = Math.abs(o.d) - t.lerp(t.HW, o); } if (ed < (park ? 12 : 5)) continue; if (park && Math.hypot(x - 35, z - 60) < 125) continue;
+        k = park ? (h2 < .55 ? 7 : h2 < .9 ? 6 : 3) : h2 < .46 ? 6 : h2 < .74 ? 7 : h2 < .84 ? 8 : h2 < .92 ? 4 : f > .5 ? 3 : 6; if (g > .72 && !park) k = 8; if (ed < 8 && h2 > .6) k = h2 < .8 ? 8 : 9; if (dc > 160 && k > 7) k = 6; s = park ? 1.05 + a * .4 : clamp((.72 + .5 * noise2(x / 120 + 80, z / 120 + 20)) * (.78 + a * .5), .55, 1.35); if (k > 8) s = .7 + a * .5;
       } else if (t.tr) { // hayas, robles y carpes con avellano debajo; abetos sueltos
         if (m === 5 || cl ? e > .09 : e > .90) continue; const f = noise2(x / 95, z / 95), g = noise2(x / 38 + 50, z / 38); let ed = 999; if (near) { t.locate(x, z, -1, o); if (o.i >= 0) ed = Math.abs(o.d) - t.lerp(t.HW, o); }
         k = h2 < .52 ? 6 : h2 < .78 ? 7 : h2 < .86 ? 4 : f > .55 ? (h2 < .94 ? 0 : 1) : 6; if (g > .70 || m === 5 && h2 > .5) k = h2 < .75 ? 8 : 4; if (ed < 9 && h2 > .52 && h2 < .80) k = h2 < .62 ? 8 : h2 < .72 ? 9 : 10; if (dc > 160 && k > 7) k = 6; s = clamp((.66 + .5 * noise2(x / 120 + 80, z / 120 + 20)) * (.72 + a * .56), .45, 1.3); if (ed < 7 && k < 8) s *= .85; if (k > 8) s = .7 + a * .6;
@@ -363,7 +388,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
     this.stat = { bb: nb, n3: cnt };
   }
   undergrowth() { // hierba, flores, matas y piedras
-    const Q = this.q, g = new T.InstancedBufferGeometry(), P = [], N = [], U = [], I = [], es = this.id === 'es' || this.id === 'ba', ba = this.id === 'ba'; const pl = [0, 1.45]; for (const a of pl) { const c = Math.cos(a) * .5, s = Math.sin(a) * .5, b = P.length / 3; for (const [q, h] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(c * q, h, s * q); N.push(0, 1, 0); U.push(q * .5 + .5, h); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    const Q = this.q, g = new T.InstancedBufferGeometry(), P = [], N = [], U = [], I = [], es = this.esL, ba = this.baL; const pl = [0, 1.45]; for (const a of pl) { const c = Math.cos(a) * .5, s = Math.sin(a) * .5, b = P.length / 3; for (const [q, h] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(c * q, h, s * q); N.push(0, 1, 0); U.push(q * .5 + .5, h); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     g.setAttribute('position', F32(P, 3)); g.setAttribute('normal', F32(N, 3)); g.setAttribute('uv', F32(U, 2)); g.setIndex(I); const MAX = Q.grass; this.gA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.gB = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.gA.setUsage(T.DynamicDrawUsage); this.gB.setUsage(T.DynamicDrawUsage); g.setAttribute('aG', this.gA); g.setAttribute('aH', this.gB); g.instanceCount = 0;
     const m = new T.MeshStandardMaterial({ roughness: .85, side: T.DoubleSide, alphaTest: .38, alphaToCoverage: Q.msaa > 0 }); m.defines = { STANDARD: '', TREE: 1 }; const Ug = { uT: this.time, uC: this.cam, uG: { value: Q.grassR }, tA: { value: this.tGr }, uFr: FR };
     m.onBeforeCompile = s => { Object.assign(s.uniforms, Ug); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG,aH;uniform float uT,uG;uniform vec3 uC;varying float vH,vTn;varying vec2 vTu;').replace('#include <begin_vertex>', `float gd=distance(aG.xz,uC.xz)/uG;float fd=1.-smoothstep(.78,1.,gd);float ca=cos(aH.y),sa=sin(aH.y);vec3 transformed=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca);transformed.xz*=1.15*aG.w;transformed.y=transformed.y*.68*aH.w*aG.w*fd-.03;float wv=position.y*aH.w;transformed.xz+=wv*vec2(sin(uT*2.1+aG.x*.7+aG.z*.2),cos(uT*1.7+aG.z*.6))*.055;transformed+=aG.xyz;vH=position.y;vTn=aH.z;float ti=aH.x;vTu=vec2((mod(ti,4.)+uv.x)/4.,(floor(ti/4.)+1.-uv.y)/2.);`);
@@ -374,17 +399,17 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
     this.rocks = this.jRock.map(j => { const g = new T.BufferGeometry(); g.setAttribute('position', F32(j.p, 3)); g.setAttribute('normal', F32(j.n, 3)); g.setIndex(j.i); const m = new T.InstancedMesh(g, rm, 160); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.scene.add(m); return m; }); this.ucells = new Map();
   }
   ucell(cx, cz) {
-    const k = cx * 100003 + cz; let c = this.ucells.get(k); if (c) return c; const S = 12, t = this.t, o = {}, A = [], R = [], es = this.id === 'es' || this.id === 'ba', ba = this.id === 'ba', D = this.q.gd; t.locate((cx + .5) * S, (cz + .5) * S, -1, o);
+    const k = cx * 100003 + cz; let c = this.ucells.get(k); if (c) return c; const S = 12, t = this.t, o = {}, A = [], R = [], es = this.esL, ba = this.baL, D = this.q.gd; t.locate((cx + .5) * S, (cz + .5) * S, -1, o);
     if (o.i >= 0 && Math.abs(o.d) < 60) for (let q = 0; q < D; q++) {
       const a = hash2(cx * 97 + q, cz * 89 + 3), b = hash2(cx * 97 + 5, cz * 89 + q + 500), e = hash2(cx * 31 + q, cz * 57 + q * 3), f = hash2(cx * 11 + q * 7, cz * 5 + 77), x = (cx + a) * S, z = (cz + b) * S; t.locate(x, z, -1, o); if (o.i < 0) continue; const ed = Math.abs(o.d) - t.lerp(t.HW, o); if (ed < .1 || (q > D * .55 && ed > 8)) continue; if (t.noGrass && t.noGrass(o.i, x, z, ed)) continue; if (this.nu && ed < 1 && t.KB[o.i * 2 + (o.d > 0 ? 0 : 1)]) continue; const m = t.maskAt(x, z); if (m === 2 || ((m === 6 || m > 9) && t.flatAt(x, z) > .4) || (t.cold2[o.i] && ed < .8)) continue; const y = t.profile(o, x, z, false); if (t.tr && t.sunk(o.s, y)) continue; const n = noise2(x / 24, z / 24), n2 = noise2(x / 7 + 9, z / 7); let k = 0, s = .75 + e * .5, h = 1;
       if (ba && f > (ed < 1.2 ? .10 : ed < 6 ? .34 : .55)) continue; if (es) { if (ed < 6) { if (ed < 1.4 ? f > .45 : f > .88) continue; k = n2 > .62 ? 1 : n > .55 ? 2 : n < .3 ? 6 : 0; if (e > .93) k = 7; if (ed < 1) { s *= .6; h = .7; } } else if (m === 8 || m === 1) { if (f > .22) continue; k = 0; s *= .7; } else if (m === 0 || m > 9) { if (f > .5) continue; k = e > .7 ? 4 : e > .5 ? 3 : e > .4 ? 5 : 0; } else { if (f > .8) continue; k = e > .86 ? 3 : e > .74 ? 4 : n > .6 ? 2 : n2 > .5 ? 1 : 0; } }
       else { if (ed < 7.5) { k = n2 > .66 ? 1 : n2 < .28 ? 2 : n > .7 ? 7 : 0; const fl = noise2(x / 30 + 70, z / 30); if (ed > .9 && fl > .70 && e > .60) k = noise2(x / 60 + 7, z / 60) > .5 ? 5 : 6; if (ed < .9) { s *= .5; h = .7; if (f > .8) continue; } } else if (m === 1) { k = n > .5 ? 1 : 0; if (f > .75) continue; } else if (m === 0) { if (f > .72) continue; k = e > .55 ? 4 : e > .38 ? 3 : e > .30 ? 2 : 0; if (k === 0 || k === 2) h = .75; } else { k = n2 > .6 ? 1 : n > .6 ? 7 : f > .9 ? 6 : 0; } }
-      if (this.nu && ed < 6) { if (e > .72) continue; s *= .72; h *= .5 + .3 * clamp(ed - 2, 0, 1); } A.push(x, y, z, s, k, a * 40, .78 + b * .42, h * (.8 + f * .4));
+      if (this.gw && m !== 0) { if (ed < 26 ? e > .42 : e > .7) continue; k = n2 > .6 ? 1 : 0; s *= ed < 26 ? .42 : .7; h *= ed < 26 ? .5 : .8; } if (this.nu && ed < 6) { if (e > .72) continue; s *= .72; h *= .5 + .3 * clamp(ed - 2, 0, 1); } A.push(x, y, z, s, k, a * 40, .78 + b * .42, h * (.8 + f * .4));
     }
     for (const r of this.rocksIn(cx, cz)) R.push(r);
     c = { x: (cx + .5) * S, z: (cz + .5) * S, A: new Float32Array(A), R }; this.ucells.set(k, c); return c;
   }
-  rocksIn(cx, cz) { const S = 12, t = this.t, o = {}, O = [], es = this.id === 'es' || this.id === 'ba', ba = this.id === 'ba'; for (let q = 0; q < 3; q++) { const e = hash2(cx * 13 + q, cz * 17 + 91), lim = ba ? .26 : es ? .16 : .10; if (e > lim) continue; const x = (cx + hash2(cx, cz * 3 + q)) * S, z = (cz + hash2(cx * 3 + q, cz)) * S; t.locate(x, z, -1, o); if (o.i < 0) continue; const ed = Math.abs(o.d) - t.lerp(t.HW, o), m = t.maskAt(x, z); if (ed < (this.nu ? 9 : es ? 3.4 : 2.8) || ed > 45 || m === 1 || m === 2 || m === 3 || m === 8 || t.flatAt(x, z) > .05 || (t.noTree && t.noTree(o.i, x, z))) continue; const r = .25 + Math.pow(e / lim, 2) * (es ? .7 : .95); O.push({ x, z, y: t.heightAt(x, z, -1, false) + r * .22, r, a: e * 900, k: Math.floor(hash2(cx + q, cz * 7) * 5.99) }); } return O; }
+  rocksIn(cx, cz) { if (this.gw || this.dr) return []; const S = 12, t = this.t, o = {}, O = [], es = this.esL, ba = this.baL; for (let q = 0; q < 3; q++) { const e = hash2(cx * 13 + q, cz * 17 + 91), lim = ba ? .26 : es ? .16 : .10; if (e > lim) continue; const x = (cx + hash2(cx, cz * 3 + q)) * S, z = (cz + hash2(cx * 3 + q, cz)) * S; t.locate(x, z, -1, o); if (o.i < 0) continue; const ed = Math.abs(o.d) - t.lerp(t.HW, o), m = t.maskAt(x, z); if (ed < (this.nu ? 9 : es ? 3.4 : 2.8) || ed > 45 || m === 1 || m === 2 || m === 3 || m === 8 || t.flatAt(x, z) > .05 || (t.noTree && t.noTree(o.i, x, z))) continue; const r = .25 + Math.pow(e / lim, 2) * (es ? .7 : .95); O.push({ x, z, y: t.heightAt(x, z, -1, false) + r * .22, r, a: e * 900, k: Math.floor(hash2(cx + q, cz * 7) * 5.99) }); } return O; }
   refillGrass(p) {
     const S = 12, R = this.q.grassR, cx = Math.floor(p.x / S), cz = Math.floor(p.z / S), rr = Math.ceil(R / S), MAX = this.q.grass, GA = this.gA.array, GB = this.gB.array; let n = 0; const nr = this.rocks.map(() => 0);
     if (!this.gring) { this.gring = []; for (let i = -rr - 5; i <= rr + 5; i++) for (let j = -rr - 5; j <= rr + 5; j++) { const d = Math.hypot(i, j); if (d <= rr + 5) this.gring.push([i, j, d]); } this.gring.sort((a, b) => a[2] - b[2]); }
@@ -401,11 +426,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
     const t = this.t; let [x, y, w, d] = b; const z = -y; t.locate(x, z, -1, o); if (o.i >= 0) { const ed = Math.abs(o.d) - t.lerp(t.HW, o), need = Math.min(w, d) / 2 + 2.4; if (ed < need) { const sg = Math.sign(o.d) || 1, i0 = o.i; b[0] = x - t.TZ[i0] * sg * (need - ed); b[1] = -(z + t.TX[i0] * sg * (need - ed)); } }
   }
   buildings() {
-    const t = this.t, B = t.d.b, hc = this.houseCells = this.houseCells || new Map(), o = {}, es = this.id === 'es' || this.id === 'ba', ba = this.id === 'ba'; B.forEach((b, i) => this.place(i, b, o));
+    const t = this.t, B = t.d.b, hc = this.houseCells = this.houseCells || new Map(), o = {}, es = this.esL, ba = this.baL; B.forEach((b, i) => this.place(i, b, o));
     B.forEach((b, i) => {
       const [x, y, w, d, a, s, dd] = b, z = -y, G = new Geo(), yel = i === t.d.yellow;
       const gy = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([p, q]) => { const c = Math.cos(a), s_ = Math.sin(a), lx = p * w / 2, ly = q * d / 2; return t.heightAt(x + lx * c - ly * s_, -(y + lx * s_ + ly * c), -1, false); })), top = Math.max(gy, t.heightAt(x, z, -1, false)) + (es ? .12 : .35);
-      const H = es || this.nu ? this.houseES(G, i, w, d, gy, top, this.nu ? { h: b[9] || 0 } : null) : this.houseFI(G, i, w, d, gy, top, yel); b[7] = gy; b[8] = H;
+      const H = es || this.nu || this.gw ? this.houseES(G, i, w, d, gy, top, this.nu || this.gw ? { h: b[9] || 0 } : null) : this.houseFI(G, i, w, d, gy, top, yel); b[7] = gy; b[8] = H;
       const m = new T.Mesh(G.build(), this.bm); m.position.set(x, 0, z); m.rotation.y = a; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); this.addObj(m, x, z);
       if (Math.abs(dd) < 60) this.addCol({ x, z, box: Math.hypot(w, d) / 2, hl: w / 2, hw: d / 2, c: Math.cos(a), s_: -Math.sin(a), y: gy, h: 6, kind: 'house' });
       const R2 = (Math.max(w, d) / 2 + (yel ? 17 : es ? 5 : 11)) ** 2; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const key = (Math.floor(x / 40) + u) * 10007 + Math.floor(z / 40) + v; if (!hc.has(key)) hc.set(key, []); hc.get(key).push([x, z, R2]); }
@@ -447,7 +472,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.86,.88,.84),vec3(.050,.040,.028),gP*
       for (const [k, m] of this.chunks) if (Math.hypot(m.position.x + 100 - p.x, m.position.z + 100 - p.z) > (Rg + 1.8) * 200) { this.scene.remove(m); m.geometry.dispose(); this.chunks.delete(k); for (const ob of this.objs.get(k) || []) this.scene.remove(ob); } }
     if (!this.lt || this.boot || Math.hypot(p.x - this.lt.x, p.z - this.lt.z) > 14) { this.lt = { x: p.x, z: p.z }; this.refillTrees(p); } else if (!this.lg || this.boot || Math.hypot(p.x - this.lg.x, p.z - this.lg.z) > 6) { this.lg = { x: p.x, z: p.z }; this.refillGrass(p); }
     if (this.boot) { this.lg = { x: p.x, z: p.z }; this.refillGrass(p); }
-    if (this.crowd) this.updateCrowd(p, dt); this.wasBoot = this.boot; this.boot = false;
+    if (this.crowd) this.updateCrowd(p, dt); if (this.bales) this.balesStep(dt); if (this.dr) this.dragStep(dt); this.wasBoot = this.boot; this.boot = false;
   }
 }
 // luz que atraviesa las hojas: se ven encendidas a contraluz
