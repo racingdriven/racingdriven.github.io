@@ -109,6 +109,26 @@ export const CARS = {
     kf: 215000, kr: 235000, arbF: 60000, arbR: 38000, bump: 5600, reb: 9000, travel: .080, sag: .011,
     CdA: 1.18, ClF: 2.35, ClR: 2.75, aero: { CdA: .78, ClF: 1.35, ClR: 1.45 }, hyb: { P: 323600, E: 4.6e6, T: 1500 }, brake: 17500, bal: .55, mu: 1.28, muG: .66, muR: 1.05, lsdF: [20, .1], lsdR: [120, .35], split: .5, steer: 27, engineBrake: 60, dmgRes: .7, kc: 1.5, hbk: 1.2
   },
+  // One:1: V8 5.0 biturbo de 1360 CV a 7500 rpm y 1371 Nm a 6000 para 1360 kg; desarrollos reales (3,13 a 0,69 con grupo 3,45): 440 km/h a 8250 rpm.
+  // Carga de 610 kg a 260 km/h y 830 kg a 440: el alerón y las aletas se aplanan en recta
+  one1: {
+    id: 'one1', name: 'Koenigsegg One:1', year: '2014', drive: 'RWD', L: 4.50, W: 2.06, Ht: 1.15, wb: 2.662, tf: 1.742, tr: 1.716, R: .3371, Rf: .3095, road: 1, mid: 1, clr: .100, bot: [.68, .88, .93], hop: .40, tcs: 1,
+    mass: 1435, front: .44, cg: .42, I: [1800, 1950, 520],
+    tq: [[1000, 420], [2000, 760], [2700, 960], [3000, 1020], [4500, 1220], [6000, 1371], [7500, 1273], [8000, 1165], [8250, 1090], [8500, 800]],
+    idle: 950, launch: 3900, redline: 8250, shiftUp: 8060, lag: .20, eff: .80, bst: [1500, 2000], topV: [93.5, 139.4, 192.6, 250, 311, 375, 424], shiftT: .09, cap: 2000,
+    kf: 78000, kr: 99000, arbF: 36000, arbR: 25000, bump: 3700, reb: 7000, travel: .120, sag: .040,
+    CdA: .92, ClF: .85, ClR: 1.06, aero: { CdA: .545, ClF: .42, ClR: .56 }, brake: 10600, bal: .62, mu: 1.09, muG: .76, muR: 1.14, muRt: 1.36, lsdF: [0, 0], lsdR: [130, .38], split: 0, steer: 33, engineBrake: 90, dmgRes: .75, kc: 1.9, hbk: 1.2
+  },
+  // SuperVan 4.2, eléctrica: un motor delante y dos detrás, 1050 kW, sin cambio de marchas, batería de 50 kWh, 600 kW de recuperación y unos 2000 kg de carga a 240 km/h.
+  // ev: potencia y par máximo en rueda de cada eje, energía útil (J), recuperación máxima (W) y retención al soltar (g)
+  svan: {
+    id: 'svan', camD: .5, camY: 1.95, big: [2.7, 1.95], name: 'Ford SuperVan 4.2', year: '2023', drive: 'Eléctrico', L: 5.20, W: 2.22, Ht: 1.80, wb: 3.119, tf: 1.904, tr: 1.904, R: .352, Rf: .352, road: 1, mid: 1, na: 1, clr: .085, bot: [.72, .92, .92], hop: .40, lref: 2.2,
+    mass: 1800, front: .46, cg: .42, I: [2700, 2950, 800],
+    tq: [[0, 0], [16000, 0]], ev: { F: 350000, R: 700000, Tf: 3900, Tr: 7700, E: 1.62e8, reg: 600000, lift: .22 },
+    idle: 0, launch: 0, redline: 16000, shiftUp: 1e9, lag: .03, topV: [300], shiftT: 0,
+    kf: 235000, kr: 262000, arbF: 80000, arbR: 60000, bump: 8200, reb: 14000, travel: .085, sag: .0170,
+    CdA: 2.25, ClF: 3.25, ClR: 4.0, brake: 20500, bal: .56, mu: 1.09, muG: .68, muR: 1.05, lsdF: [20, .1], lsdR: [0, 0], split: .5, steer: 29, engineBrake: 0, dmgRes: .8, kc: 1.5, hbk: 1.4
+  },
   // V10 5.2 atmosférico, 610 CV a 8000 rpm y 560 Nm a 6500; 1470 kg en seco, 44 mm más alto que un Huracán y neumático mixto
   sterr: {
     id: 'sterr', name: 'Lamborghini Huracán Sterrato', year: '2023', drive: '4WD', L: 4.525, W: 1.956, Ht: 1.248, wb: 2.634, tf: 1.68, tr: 1.64, R: .3567, Rf: .337, road: 1, mid: 1, na: 1, clr: .171, ts: .40, cl: .45, bot: [.82, .95, .95], hop: .55,
@@ -131,11 +151,11 @@ export const CARS = {
 
 // En asfalto los coches de carreras van más bajos y duros
 // (los de calle ya vienen así; en grava se levantan y ablandan)
-export function tune(c, tar, ka) { if (ka && c.kart) return { ...c, ...KK };  if (c.raid) return !tar ? c : { ...c, mu: c.muA, kf: c.kf * 1.12, kr: c.kr * 1.12, arbF: c.arbF * 1.25, arbR: c.arbR * 1.25, sag: c.sag * .93, cg: c.cg - .015 }; if (c.hyb && !tar) return { ...c, mu: c.muG, kf: 92000, kr: 104000, arbF: 26000, arbR: 15000, travel: .17, sag: .026, cg: c.cg + .06, clr: .150, bump: 4000, reb: 6200, ClF: c.ClF * .45, ClR: c.ClR * .45, aero: { CdA: 1.0, ClF: .7, ClR: .8 } }; if (c.road) return tar ? c : c.kart ? { ...c, mu: c.muG, kf: 17000, kr: 23000, arbF: 2500, arbR: 800, bump: 620, reb: 900, travel: .10, sag: .0185, cg: c.cg + .02, clr: .08, topV: [120] } : { ...c, mu: c.muG, kf: c.kf * .72, kr: c.kr * .72, arbF: c.arbF * .6, arbR: c.arbR * .6, travel: c.travel + .06, sag: c.sag * 1.39, cg: c.cg + .035, clr: c.clr + .045, bump: c.bump * .9, reb: c.reb * .85 }; return !tar ? c : { ...c, kf: c.kf * 1.75, kr: c.kr * 1.75, arbF: c.arbF * 1.6, arbR: c.arbR * 1.45, bump: c.bump * 1.25, reb: c.reb * 1.3, travel: c.travel * .78, sag: c.sag * .82, cg: c.cg - .045, shiftUp: c.shiftUp }; }
+export function tune(c, tar, ka) { if (ka && c.kart) return { ...c, ...KK };  if (c.raid) return !tar ? c : { ...c, mu: c.muA, kf: c.kf * 1.12, kr: c.kr * 1.12, arbF: c.arbF * 1.25, arbR: c.arbR * 1.25, sag: c.sag * .93, cg: c.cg - .015 }; if (c.hyb && !tar) return { ...c, mu: c.muG, kf: 92000, kr: 104000, arbF: 26000, arbR: 15000, travel: .17, sag: .026, cg: c.cg + .06, clr: .150, bump: 4000, reb: 6200, ClF: c.ClF * .45, ClR: c.ClR * .45, aero: { CdA: 1.0, ClF: .7, ClR: .8 } }; if (c.ev && !tar) return { ...c, mu: c.muG, kf: 104000, kr: 118000, arbF: 30000, arbR: 19000, travel: .20, sag: .037, cg: c.cg + .06, clr: .165, bump: 5600, reb: 8600, CdA: 1.7, ClF: c.ClF * .45, ClR: c.ClR * .45, ev: { ...c.ev, lift: .10, Tf: 4600, Tr: 5600, F: 480000, R: 570000 }, tv: 0 }; if (c.road) return tar ? c : c.kart ? { ...c, mu: c.muG, kf: 17000, kr: 23000, arbF: 2500, arbR: 800, bump: 620, reb: 900, travel: .10, sag: .0185, cg: c.cg + .02, clr: .08, topV: [120] } : { ...c, mu: c.muG, kf: c.kf * .72, kr: c.kr * .72, arbF: c.arbF * .6, arbR: c.arbR * .6, travel: c.travel + .06, sag: c.sag * 1.39, cg: c.cg + .035, muR: c.muRt || c.muR, clr: c.clr + .045, bump: c.bump * .9, reb: c.reb * .85 }; return !tar ? c : { ...c, kf: c.kf * 1.75, kr: c.kr * 1.75, arbF: c.arbF * 1.6, arbR: c.arbR * 1.45, bump: c.bump * 1.25, reb: c.reb * 1.3, travel: c.travel * .78, sag: c.sag * .82, cg: c.cg - .045, shiftUp: c.shiftUp }; }
 // puesta a punto del kart para circuito de karting: desarrollo corto, neumático blando, freno también delante
 export const KK = { topV: [100], mu: 1.42, lsdR: [10, .3], muR: 1.06, bal: .3, brake: 400, steer: 29, clr: .048, kb: 14 };
 export const KA = { mu: .90, br: .55, yr: .18 };
-const J_ = c => c.I[1], BST = [1500, 1800];
+const h_ = (k, c) => k ? 1 - c.front : c.front, J_ = c => c.I[1], BST = [1500, 1800];
 export class Car {
   constructor(spec, track, world) {
     spec = tune(spec, track.es, track.ka); this.c = spec; this.t = track; this.world = world; const c = spec;
@@ -175,7 +195,7 @@ export class Car {
     this.q = q; this.pos = [p.x + u[0] * this.c.cg, p.y + u[1] * this.c.cg, p.z + u[2] * this.c.cg]; this.v = f.map(x => x * speed); this.w = [0, 0, 0]; this.hint = p.i; this.mat();
     for (const w of this.wh) { w.om = speed / w.R; w.comp = this.c.sag; w.st = 0; w.hint = p.i; }
     this.gear = 1; if (speed > 1) while (this.gear < this.c.topV.length && speed * 3.6 > this.c.topV[this.gear - 1] * .85) this.gear++;
-    this.rpmW = Math.max(this.c.idle * Math.PI / 30, speed / this.c.R * this.ratio[this.gear - 1]); this.steer = 0; this.air = 0; this.acc = 0; this.s = s; this.d = d; this.soc = 1; this.eP = 0; this.drs = 0;
+    this.rpmW = Math.max(this.c.idle * Math.PI / 30, speed / this.c.R * this.ratio[this.gear - 1]); this.steer = 0; this.air = 0; this.acc = 0; this.s = s; this.d = d; this.soc = this.c.ev ? .98 : 1; this.eP = 0; this.drs = 0;
   }
   step(dt) { dt = Math.min(dt, .1); if (dt <= 0) return; const n = Math.max(1, Math.ceil(dt / this.dt - 1e-6)), h = dt / n; for (let i = 0; i < n; i++) this.sub(h); } // pasos exactos por imagen: sin resto no hay tirones a alta velocidad
   toW(l) { const R = this.R; return [R[0] * l[0] + R[1] * l[1] + R[2] * l[2], R[3] * l[0] + R[4] * l[1] + R[5] * l[2], R[6] * l[0] + R[7] * l[1] + R[8] * l[2]]; }
@@ -186,26 +206,26 @@ export class Car {
     const vl = [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]], fwd = -vl[2], sp = Math.hypot(v[0], v[1], v[2]);
     this.fwd = fwd; this.speed = sp; const I = this.in;
     // --- dirección: la caída del avance (caster) alinea las ruedas con la velocidad
-    const beta = fwd > 4 ? Math.atan2(vl[0], fwd) : 0, mx = c.steer * Math.PI / 180, lim = I.kb ? Math.min(mx, c.wb * (c.hyb ? 11 * c.mu + .0045 * (c.ClF + c.ClR) / 5.1 * sp * sp : c.kb || 11) / Math.max(9, sp * sp) + (c.split ? .17 : .15) - .075 * clamp((sp - 30) / 35, 0, 1)) : mx * clamp(1.12 - sp / 62, .42, 1);
+    const beta = fwd > 4 ? Math.atan2(vl[0], fwd) : 0, mx = c.steer * Math.PI / 180, lim = I.kb ? Math.min(mx, c.wb * (c.hyb || c.ev || c.tcs ? 11 * c.mu + .0045 * (c.ClF + c.ClR) / 5.1 * (c.hyb ? 1 : 935 / c.mass) * sp * sp : c.kb || 11) / Math.max(9, sp * sp) + (c.split ? .17 : .15) - .075 * clamp((sp - 30) / 35, 0, 1)) : mx * clamp(1.12 - sp / 62, .42, 1);
     let tgt = I.steer * lim + clamp(beta, -.55, .55) * (this.assist.stab + (I.raw ? 0 : .42)) - clamp(w[1] * -.0, -.1, .1) + this.dmg.steer;
     tgt = clamp(tgt, -mx, mx); const rate = (I.raw ? 9 : 5.2) * dt; this.steer += clamp(tgt - this.steer, -rate, rate);
     // --- motor y caja
     this.thr += clamp(I.thr - this.thr, -dt * 14, dt * 11); if (this.shift > 0) this.shift -= dt;
     this.shiftCd = Math.max(0, (this.shiftCd || 0) - dt);
-    const hyb = c.hyb, awd = c.split > 0 && c.split < 1 && !hyb, fwdD = c.split === 1, drv = awd || hyb ? [0, 1, 2, 3] : fwdD ? [0, 1] : [2, 3], rear = this.wh[2].om * .5 + this.wh[3].om * .5, frontO = this.wh[0].om * .5 + this.wh[1].om * .5;
-    const wd = awd && I.hb < .3 ? (rear + frontO) / 2 : c.split > 0 && !hyb ? frontO : rear, rt = this.gear > 0 ? this.ratio[this.gear - 1] : this.gear < 0 ? -this.revR : 0;
+    const hyb = c.hyb, ev = c.ev, awd = c.split > 0 && c.split < 1 && !hyb && !ev, fwdD = c.split === 1, drv = awd || hyb || ev ? [0, 1, 2, 3] : fwdD ? [0, 1] : [2, 3], rear = this.wh[2].om * .5 + this.wh[3].om * .5, frontO = this.wh[0].om * .5 + this.wh[1].om * .5;
+    const wd = awd && I.hb < .3 ? (rear + frontO) / 2 : ev ? (rear + frontO) / 2 : c.split > 0 && !hyb ? frontO : rear, rt = this.gear > 0 ? this.ratio[this.gear - 1] : this.gear < 0 ? -this.revR : 0;
     const rpm = this.rpmW * 30 / Math.PI; this.rpm = rpm;
     const bs = c.bst || BST, bt = clamp((rpm - bs[0]) / bs[1], .25, 1) * (.25 + .75 * this.thr); this.boost += (bt - this.boost) * Math.min(1, dt / c.lag * (bt > this.boost ? 1 : .5));
     const cut = this.shift > 0 || rpm > c.redline + 150, eH = 1 - this.dmg.engine * .75;
     let Te = curve(c.tq, rpm) * this.thr * (c.na ? 1 : .3 + .7 * Math.min(1, this.boost / (.25 + .75 * this.thr))) * eH; if (cut) Te = 0; if (this.dead) Te = 0; if (c.vmax && fwd * 3.6 > c.vmax - 3) Te *= clamp((c.vmax - fwd * 3.6) / 3, 0, 1);
     if (this.assist.tc && fwd > 1) { let s = 0; for (const i of drv) s = Math.max(s, this.wh[i].sx); Te *= clamp(1.5 - s * 2.2, .25, 1); }
-    if (hyb) Te *= clamp((.21 - Math.max(this.wh[2].sx, this.wh[3].sx)) / .09, .06, 1); // control de tracción de competición
+    if (hyb || c.tcs && this.assist.tc) Te *= clamp((.21 - Math.max(this.wh[2].sx, this.wh[3].sx)) / .09, .06, 1); // control de tracción de competición
     Te -= (1 - this.thr) * c.engineBrake * clamp(rpm / 6000, .1, 1.2); if (rpm < c.idle) Te += (c.idle - rpm) * .6 * Ie / .13;
     const sync = wd * rt, slipLow = Math.abs(sync) < (c.slip || c.idle * 1.35) * Math.PI / 30 || this.gear === 0;
     // embrague: deslizante en salida
     let cap = this.shift > 0 ? 0 : slipLow ? (I.thr > .05 ? (clamp((rpm - lerp(c.idle * .9, c.launch, this.thr)) * .55, 0, 650) + 25 * this.thr) * kc : 0) : c.cap || 1100 * (c.kart ? .06 : 1); if (this.gear === 0) cap = 0; if (I.hb > .3 && (hyb || c.split === 0)) cap = 0;
     const Tc = clamp((this.rpmW - sync) * 38 * Ie / .13, -cap, cap); this.rpmW += (Te - Tc) / Ie * dt; this.rpmW = clamp(this.rpmW, 60, (c.redline + 450) * Math.PI / 30);
-    const Tw = Tc * rt * .93; this.load = Tc;
+    if (ev) this.rpmW = Math.min(Math.abs(wd) * this.ratio[0], (c.redline + 450) * Math.PI / 30); const Tw = ev ? 0 : Tc * rt * (c.eff || .93); this.load = Tc;
     if (this.auto) this.autoGear(rpm, fwd, sync); 
     const Td = [0, 0, 0, 0], W4 = this.wh;
     const lock = (a, b, pre, ramp, T, k) => clamp((W4[a].om - W4[b].om) * k * td, -(pre + ramp * Math.abs(T)), pre + ramp * Math.abs(T));
@@ -218,6 +238,15 @@ export class Car {
       const eO = Math.max(0, frontO), th = this.gear > 0 && !this.dead && I.hb < .3 ? this.thr : 0, cr = rpm > 3000 ? 62000 * this.thr * rpm / 9000 : 0, Pw = th * (Math.min(1, this.soc / .18) * (hyb.P - cr) + cr) * eH; let Te_ = 0;
       if (th > .02) { Te_ = Math.min(hyb.T, Pw / Math.max(eO, 20)) * th; for (const k of [0, 1]) Td[k] += Te_ / 2 * clamp((.19 - W4[k].sx) / .08, 0, 1); }
       const out = Te_ * eO; let inn = 0; if (I.brk > .02 && fwd > 8) inn = Math.min(420000, I.brk * c.brake * c.bal * eO * .8, (Math.abs(W4[0].fx) + Math.abs(W4[1].fx)) * fwd); bat = cr + inn * .85 - out / .95; this.soc = clamp(this.soc + bat * dt / hyb.E, 0, 1); this.eP += ((out - inn) / hyb.P - this.eP) * Math.min(1, dt * 25);
+    }
+    if (ev) { // eléctrico: par inmediato en cada eje, dos motores traseros que reparten entre las ruedas, retención al soltar y recuperación al frenar
+      const dir = this.gear < 0 ? -1 : this.gear ? 1 : 0, th = this.dead ? 0 : this.thr, low = this.soc > .05 ? 1 : .4 + 12 * this.soc, lim = this.assist.tc ? t.es ? .19 : .24 : t.es ? .42 : .60; let out = 0, inn = 0;
+      for (const k of [0, 2]) { const o = (W4[k].om + W4[k + 1].om) / 2, w_ = Math.abs(o), Tm = k ? ev.Tr : ev.Tf, P = (k ? ev.R : ev.F) * eH * low, hb = I.hb > .3 && k ? 0 : 1; let T_ = th * hb * dir * Math.min(Tm * (dir < 0 ? .35 : 1), P / Math.max(w_, 10)) * clamp((c.redline * Math.PI / 30 / this.ratio[0] - w_) / 2, 0, 1); if (dir < 0) T_ *= clamp((12 + fwd) / 3, 0, 1);
+        const tv = k && c.tv !== 0 ? clamp(this.steer * 2.2, -.22, .22) * th : 0; for (const j of [k, k + 1]) { const f = clamp((lim - W4[j].sx) / (lim * .42), 0, 1) * (1 + (j & 1 ? -tv : tv)); Td[j] += T_ / 2 * f; out += T_ / 2 * f * W4[j].om; }
+        if (!k) { const l = lock(0, 1, c.lsdF[0], c.lsdF[1], T_, 110); Td[0] -= l; Td[1] += l; }
+        if (dir > 0 && fwd > 1) { const l = (1 - th) * hb * ev.lift * c.mass * G * h_(k, c) * c.R * clamp((fwd - 1) / 5, 0, 1) * (this.soc < .99 ? 1 : .35); for (const j of [k, k + 1]) { const q = l / 2 * clamp((.10 - (W4[j].sx || 0)) / .05, 0, 1); Td[j] -= q; inn += q * W4[j].om; } } }
+      if (I.brk > .02 && fwd > 4) inn += Math.min(ev.reg - Math.min(inn, ev.reg), I.brk * c.brake / c.R * fwd * .75, (Math.abs(W4[0].fx) + Math.abs(W4[1].fx) + Math.abs(W4[2].fx) + Math.abs(W4[3].fx)) * fwd * .75);
+      this.soc = clamp(this.soc + (inn * .88 - out / .93) * dt / ev.E, 0, 1); this.eP += ((out > inn ? out / (ev.F + ev.R) : -inn / ev.reg) - this.eP) * Math.min(1, dt * 30);
     }
     // --- ruedas
     let on = 0, roll = 0, hits = 0; const st = Math.sin(this.steer), ct = Math.cos(this.steer);
@@ -274,7 +303,7 @@ export class Car {
     const vv = fwd > 0 ? fwd * fwd * .6 * ae * clamp(R[4], 0, 1) : 0, dF = vv * ClF, dR = vv * ClR; add(-R[1] * dF, -R[4] * dF, -R[7] * dF, 0, 0, -this.ax[0]); add(-R[1] * dR, -R[4] * dR, -R[7] * dR, 0, 0, this.ax[1]);
     add(-R[0] * vl[0] * sp * 1.15 * (c.kart ? .3 : 1), -R[3] * vl[0] * sp * 1.15 * (c.kart ? .3 : 1), -R[6] * vl[0] * sp * 1.15 * (c.kart ? .3 : 1), 0, .1, .22); // deriva aerodinámica lateral
     if (this.assist.esc && on > 1 && fwd > 5) { // ayuda: frena el trompo sin quitar la derrapada
-      const yl = (c.hyb ? 11 * c.mu + .0045 * (c.ClF + c.ClR) / 5.1 * fwd * fwd : 9.5) / fwd, want = -clamp(I.steer * lim * fwd / c.wb, -yl, yl), ex = w[1] - want, sl = clamp((Math.abs(beta) - .10) / .3, 0, 1), away = beta * w[1] > 0 ? 1 : .25; Ty -= ex * J_(c) * (1.1 + 4.5 * sl * away + 2.6 * clamp((fwd - 32) / 30, 0, 1)) * on / 4; // a alta velocidad se amortigua el coletazo
+      const yl = (c.hyb || c.ev || c.tcs ? 11 * c.mu + .0045 * (c.ClF + c.ClR) / 5.1 * (c.hyb ? 1 : 935 / c.mass) * fwd * fwd : 9.5) / fwd, want = -clamp(I.steer * lim * fwd / c.wb, -yl, yl), ex = w[1] - want, sl = clamp((Math.abs(beta) - .10) / .3, 0, 1), away = beta * w[1] > 0 ? 1 : .25; Ty -= ex * J_(c) * (1.1 + 4.5 * sl * away + 2.6 * clamp((fwd - 32) / 30, 0, 1)) * on / 4; // a alta velocidad se amortigua el coletazo
     }
     if (c.cg > .6 && R[4] > .25) { // coches altos: al levantar las ruedas de dentro, el control antivuelco y las manos del piloto la devuelven al suelo
       const W4 = this.wh, l = (W4[0].on || W4[2].on) && !W4[1].on && !W4[3].on, r = (W4[1].on || W4[3].on) && !W4[0].on && !W4[2].on; this.tip = l || r ? Math.min(1, (this.tip || 0) + dt * 5) : Math.max(0, (this.tip || 0) - dt * 8);
@@ -361,7 +390,7 @@ export class Car {
       else { p[0] += nx * pen; p[2] += nz * pen; if (r && r.dv > .35) { this.ev.push(['crash', r.dv, r.l, o]); if (this.damageOn) this.bash(r.l, r.dv); } }
     }
   }
-  setGear(g) { if (g === this.gear || g < -1 || g > this.c.topV.length || this.shift > 0) return false; const up = g > this.gear; if (g > 0 && !up && this.gear > 0) { const r = this.fwd / this.c.R * this.ratio[g - 1] * 30 / Math.PI; if (r > this.c.redline + 200) return false; } this.gear = g; this.shift = this.c.shiftT * (up ? 1 : 1.15); this.shiftCd = .28; this.ev.push(['shift', up ? 1 : -1]); return true; }
+  setGear(g) { if (g === this.gear || g < -1 || g > this.c.topV.length || this.shift > 0) return false; const up = g > this.gear; if (g > 0 && !up && this.gear > 0) { const r = this.fwd / this.c.R * this.ratio[g - 1] * 30 / Math.PI; if (r > this.c.redline + 200) return false; } this.gear = g; this.shift = this.c.shiftT * (up ? 1 : 1.15); this.shiftCd = .28; if (!this.c.ev) this.ev.push(['shift', up ? 1 : -1]); return true; }
   autoGear(rpm, fwd, sync) {
     if (this.shift > 0 || this.shiftCd > 0) return; const I = this.in, c = this.c, g = this.gear;
     if (g < 1) { if (I.thr > .1 && !I.rev && fwd > -1.5) this.setGear(1); return; }
@@ -385,7 +414,7 @@ export class Bot {
     if (!track.nu) for (let k = 0; k < 6; k++) for (let i = 1; i < n - 1; i++) O[i] = (O[i - 1] + O[i] * 2 + O[i + 1]) / 4;
     const LX = this.LX = new Float64Array(n), LZ = this.LZ = new Float64Array(n); for (let i = 0; i < n; i++) { LX[i] = track.X[i] - track.TZ[i] * O[i]; LZ[i] = track.Z[i] + track.TX[i] * O[i]; }
     const K = track.nu || c.road ? new Float64Array(n) : null, kvS = new Float64Array(n); for (let i = 0; i < n; i++) { let q = 0; for (let k = -5; k <= 5; k++) q += track.KV[clamp(i + k, 0, n - 1)]; kvS[i] = q / 11; }
-    for (let i = 0; i < n; i++) { const m_ = 6, a = Math.max(0, i - m_), b = Math.min(n - 1, i + m_), x1 = LX[i] - LX[a], z1 = LZ[i] - LZ[a], x2 = LX[b] - LX[i], z2 = LZ[b] - LZ[i], l1 = Math.hypot(x1, z1) || 1, l2 = Math.hypot(x2, z2) || 1; const k = Math.abs(Math.asin(clamp((x1 * z2 - z1 * x2) / l1 / l2, -1, 1))) / ((l1 + l2) / 2); const kv = kvS[i], m = aLat / G; if (K) K[i] = k; let v = Math.sqrt(aLat / Math.max(k - df - m * Math.max(-.02, Math.min(kv, .002)) * (track.nu ? .8 : 1), 1e-4)); if (kv < -.004) { let q = 0; for (let k = 3; k < 48; k++) q = Math.max(q, Math.abs(track.KS[clamp(i + k, 0, n - 1)])); v = Math.min(v, Math.sqrt((q < 1 / 280 ? 34 : 17.5) * skill * (track.es && !c.kart ? 1 : c.hop || 1) / Math.max(1e-5, -kv - (c.hyb ? .6 * (c.ClF + c.ClR) / c.mass * .5 : 0)))); } if (k > 1 / 16) v *= .86; for (const [p, q] of soft) if (i >= track.idx(p) && i <= track.idx(q)) v *= .92; if (track.tr) { v *= Math.sqrt(1 - .30 * track.MD[i]); for (const [q] of track.FD) if (Math.abs(i * 2 - track.pre - q) < 14) v = Math.min(v, 17); } V[i] = Math.min(v, c.topV[c.topV.length - 1] / 3.6); }
+    for (let i = 0; i < n; i++) { const m_ = 6, a = Math.max(0, i - m_), b = Math.min(n - 1, i + m_), x1 = LX[i] - LX[a], z1 = LZ[i] - LZ[a], x2 = LX[b] - LX[i], z2 = LZ[b] - LZ[i], l1 = Math.hypot(x1, z1) || 1, l2 = Math.hypot(x2, z2) || 1; const k = Math.abs(Math.asin(clamp((x1 * z2 - z1 * x2) / l1 / l2, -1, 1))) / ((l1 + l2) / 2); const kv = kvS[i], m = aLat / G; if (K) K[i] = k; let v = Math.sqrt(aLat / Math.max(k - df - m * Math.max(-.02, Math.min(kv, .002)) * (track.nu ? .8 : 1), 1e-4)); if (kv < -.004) { let q = 0; for (let k = 3; k < 48; k++) q = Math.max(q, Math.abs(track.KS[clamp(i + k, 0, n - 1)])); v = Math.min(v, Math.sqrt((q < 1 / 280 ? 34 : 17.5) * skill * (track.es && !c.kart ? 1 : c.hop || 1) / Math.max(1e-5, -kv - (c.hyb || c.ev ? .6 * (c.ClF + c.ClR) / c.mass * .5 : 0)))); } if (k > 1 / 16) v *= .86; for (const [p, q] of soft) if (i >= track.idx(p) && i <= track.idx(q)) v *= .92; if (track.tr) { v *= Math.sqrt(1 - .30 * track.MD[i]); for (const [q] of track.FD) if (Math.abs(i * 2 - track.pre - q) < 14) v = Math.min(v, 17); } V[i] = Math.min(v, c.topV[c.topV.length - 1] / 3.6); }
     if (c.vmax) for (let i = 0; i < n; i++) V[i] = Math.min(V[i], (c.vmax > 90 ? c.vmax / 3.6 : c.vmax) * .995);
     for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 4 * ((track.tr ? Math.max(1.6, dec * (.92 - .28 * track.MD[i]) + G * Math.min(0, track.G[i])) : dec) * (K ? Math.sqrt(Math.max(.06, 1 - (V[i + 1] ** 2 * Math.max(0, K[i] - df) / aLat) ** 2)) : 1) + V[i + 1] ** 2 * (df + .6 * c.CdA / c.mass * (track.nu ? 1 : 0))) * clamp(1 + V[i + 1] ** 2 * kvS[i] / G, .12, 1.15))); this.stuck = 0;
   }
@@ -396,7 +425,7 @@ export class Bot {
   }
   // circuito de karting: se trabaja con una vuelta cerrada a pasos de medio metro
   initKa(car, t, skill) {
-    this.car = car; this.t = t; this.stuck = 0; const c = car.c, N = t.lapN, n = t.n, st = t.step, sk = c.kart ? KA.mu : c.hyb ? .80 : c.road ? .74 : c.split ? .72 : .64, aL = G * c.mu * t.grip * sk * skill, aB = aL * (c.kart ? KA.br : .62), aX = c.kart ? 4 : 5;
+    this.car = car; this.t = t; this.stuck = 0; const c = car.c, N = t.lapN, n = t.n, st = t.step, sk = c.kart ? KA.mu : c.hyb || c.ev ? .80 : c.road ? .74 : c.split ? .72 : .64, aL = G * c.mu * t.grip * sk * skill, aB = aL * (c.kart ? KA.br : .62), aX = c.kart ? 4 : 5;
     const m = N * 3, tr = { X: t.X, Z: t.Z, TX: t.TX, TZ: t.TZ, HW: t.HW }, o3 = new Float64Array(m), wd = i => Math.max(.25, t.HW[i] - c.W / 2 - (c.kart ? .22 : .30)); this.line.call({ t: tr }, o3, wd);
     const O = this.O = new Float64Array(n), LX = this.LX = new Float64Array(n), LZ = this.LZ = new Float64Array(n), V = this.V = new Float64Array(n), K = this.K = new Float64Array(n); for (let i = 0; i < n; i++) { const o = O[i] = o3[N + i % N]; LX[i] = t.X[i] - t.TZ[i] * o; LZ[i] = t.Z[i] + t.TX[i] * o; }
     const at = (A, i) => A[((i % N) + N) % N], q = c.kart ? 4 : 5, v = new Float64Array(N); for (let i = 0; i < N; i++) { const x1 = at(LX, i) - at(LX, i - q), z1 = at(LZ, i) - at(LZ, i - q), x2 = at(LX, i + q) - at(LX, i), z2 = at(LZ, i + q) - at(LZ, i), a = Math.hypot(x1, z1), b = Math.hypot(x2, z2), k = Math.asin(clamp((x1 * z2 - z1 * x2) / a / b, -1, 1)) / ((a + b) / 2); K[i] = k; v[i] = Math.min(Math.sqrt(aL / Math.max(Math.abs(k), 1e-3)), c.topV[c.topV.length - 1] / 3.6); }

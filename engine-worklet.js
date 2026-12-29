@@ -14,8 +14,10 @@ const TY = [
   { f: [72, 190, 560, 1600], df: [95, 260, 620, 900], off: [0, .22, .04, .14, .02, .20, .06, .10], am: [1.10, .74, 1, .82, 1.06, .70, .96, .86], pipe: 1.35, fb: .30, dr: 1.9, gw: .85, na: 1, dk: 1.0, pop: [.07, 2600, .7], vol: 1.05, h4: .22, bang: .6 }, // V8 5.0 de cruceta: gorgoteo grave
   { f: [100, 290, 860, 2250], df: [120, 340, 820, 1150], off: [0, .05, .01, .06, 0, .04], am: [1, .88, 1.03, .86, 1.02, .90], pipe: 1.25, fb: .28, dr: 1.75, tu: .55, gw: .22, dk: 1.4, pop: [.05, 3200, .6], vol: .95, h4: .08, bang: .5 }, // bóxer de seis biturbo
   { f: [48, 130, 420, 1250], df: [70, 200, 520, 800], off: [0, .02, 0, .03, .01, .02], am: [1.08, .92, 1.04, .90, 1.06, .94], pipe: 2.6, fb: .36, dr: 2.2, tu: 2.1, gw: .55, pop: [0, 1e9, 0], vol: 1.12, h4: .10, die: 1 }, // diésel de camión: seis cilindros enormes y turbo que silba
-  { f: [70, 190, 600, 1700], df: [80, 240, 620, 900], off: [0, .02, 0, .02], am: [1, .92, 1.04, .90], pipe: 2.4, fb: .30, dr: 1.4, tu: .55, gw: .15, pop: [0, 1e9, 0], vol: .82, h4: .06, die: .7 }]; // diésel 2.8 de calle
-for (const Y of TY) { Y.n = Y.off.length; Y.off = Float64Array.from(Y.off); Y.am = Float64Array.from(Y.am); for (const k of ['tu', 'bl', 'na', 'two', 'h4', 'bang', 'ev', 'die']) Y[k] ||= 0; Y.dk ||= 0; Y.f = Float64Array.from(Y.f); Y.df = Float64Array.from(Y.df); }
+  { f: [70, 190, 600, 1700], df: [80, 240, 620, 900], off: [0, .02, 0, .02], am: [1, .92, 1.04, .90], pipe: 2.4, fb: .30, dr: 1.4, tu: .55, gw: .15, pop: [0, 1e9, 0], vol: .82, h4: .06, die: .7 }, // diésel 2.8 de calle
+  { f: [200, 500, 1200, 2600], df: [0, 0, 0, 0], off: [0], am: [1], pipe: 1, fb: 0, dr: 1, gw: 0, pop: [0, 1e9, 0], vol: 0, elec: 1 }, // SuperVan: tres motores eléctricos y reductoras de dientes rectos; no hay explosiones
+  { f: [98, 285, 880, 2250], df: [115, 330, 860, 1300], off: [0, .03, .01, .04, 0, .03, .02, .04], am: [1.03, .88, 1, .86, 1.04, .89, .98, .85], pipe: 1.05, fb: .27, dr: 1.95, tu: 1.35, gw: .35, dk: 1.6, pop: [.10, 3000, .85], vol: 1.03, h4: .05, bang: .85 }]; // V8 5.0 biturbo de cigüeñal plano: explosiones parejas, agudo arriba y petardeo al soltar
+for (const Y of TY) { Y.n = Y.off.length; Y.off = Float64Array.from(Y.off); Y.am = Float64Array.from(Y.am); for (const k of ['tu', 'bl', 'na', 'two', 'h4', 'bang', 'ev', 'die', 'elec']) Y[k] ||= 0; Y.dk ||= 0; Y.f = Float64Array.from(Y.f); Y.df = Float64Array.from(Y.df); }
 const PN = ['rpm', 'thr', 'boost', 'speed', 'grav', 'skid', 'sqz', 'hum', 'inside', 'on', 'cut', 'el'], NP = PN.length, NF = 18, TN = 4096, SIN = new Float64Array(TN + 1); for (let i = 0; i <= TN; i++) SIN[i] = Math.sin(i / TN * 2 * Math.PI);
 const sn = p => { p = (p - Math.floor(p)) * TN; const i = p | 0; return SIN[i] + (SIN[i + 1] - SIN[i]) * (p - i); }, sst = (a, b, v) => { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); };
 const TAU = [.012, .018, .05, .05, .04, .03, .03, .05, .03, .025, .004, .035]; // tiempo de suavizado de cada mando
@@ -23,7 +25,7 @@ class Eng extends AudioWorkletProcessor {
   static get parameterDescriptors() { return PN.map(name => ({ name, defaultValue: name === 'rpm' ? 1200 : 0, automationRate: 'k-rate' })); }
   constructor() {
     super(); this.S = new Float64Array(NP); this.S[0] = 1200; this.T = new Float64Array(NP); this.a = new Float64Array(NF); this.b = new Float64Array(NF); this.w = new Float64Array(NF); this.q = new Float64Array(NF).fill(1); this.dl = new Float64Array(8192); this.dp = 0; this.lp = 0; this.lp2 = 0;
-    this.ty = 0; this.want = 0; this.fade = 1; this.seed = 12345; this.ph = 0; this.cyl = 0; this.amp = 1; this.rv = 0; this.ps = 0; this.ep = 0; this.gp = 0; this.bov = 0; this.pt = 0; this.lim = 0; this.st = 0; this.sf = 2000; this.s0 = 0; this.s1 = 0; this.s2 = 0; this.lin = 0; this.lin2 = 0; this.dcx = 0; this.dcy = 0; this.skip = 0; this.cutP = 0;
+    this.ty = 0; this.want = 0; this.fade = 1; this.seed = 12345; this.ph = 0; this.cyl = 0; this.amp = 1; this.rv = 0; this.ps = 0; this.ep = 0; this.gp = 0; this.bov = 0; this.pt = 0; this.lim = 0; this.st = 0; this.sf = 2000; this.s0 = 0; this.s1 = 0; this.s2 = 0; this.lin = 0; this.lin2 = 0; this.dcx = 0; this.dcy = 0; this.skip = 0; this.cutP = 0; this.m = new Float64Array(6); this.el = 0; this.gl = 0;
     this.pT = new Float64Array(8).fill(9); this.pA = new Float64Array(8); this.pi = 0; this.hT = new Float64Array(8).fill(9); this.hA = new Float64Array(8); this.hK = new Uint8Array(8); this.hi = 0;
     this.port.onmessage = e => { const m = e.data; if (m.hit) { this.hi = (this.hi + 1) & 7; this.hT[this.hi] = 0; this.hA[this.hi] = m.hit; this.hK[this.hi] = m.k || 0; } else if (m.type !== undefined) this.want = m.type; };
   }
@@ -43,6 +45,7 @@ class Eng extends AudioWorkletProcessor {
       if (T[10] > 1.5) this.lim = (this.lim + h * 17) % 1; else this.lim = 0; const gLim = T[10] > 1.5 ? (this.lim < .5 ? 1 : two ? .45 : .30) : 1, gCut = 1 - .72 * (S[10] > 1 ? 0 : S[10]);
       if (T[10] === 1 && !this.cutP && Y.bang && thr > .5 && S[0] > 4500) this.pop(Y.bang); this.cutP = T[10] === 1 ? 1 : 0;
       const ev = Y.ev ? Math.min(1, Math.abs(S[11]) * 1.2 + .06) * Math.min(1, spd / 9) * (S[11] < 0 ? .075 : .052) * (1 + .6 * ins) / (1 + spd * .006) : 0, D = Math.min(8000, 2 * Y.pipe / (two ? 480 : 400) * sr) | 0, kn = r > .5 ? 1 : .5 + r, fk = Y.n / 2, bl = Y.bl, tu = Y.tu, wV = .0000225 * spd * spd * (1 - ins * .3), whn = Math.min(.05, spd * .0011) * (.35 + .65 * thr) * Y.gw * (1 + ins), dec = two ? 7.5 - 2.5 * pw : 4.2 - 1.6 * load, nLev = two ? .12 + .30 * pw : .18 + .25 * load;
+      const elec = Y.elec, eT = Math.min(1, Math.abs(S[11])), eR = S[11] < -.02 ? 1 : 0, eS = elec ? Math.min(1, spd / 5) : 0, eA = elec ? 1.4 * (.35 + .65 * Math.sqrt(eT)) * eS * (1 + .35 * ins) : 0, eH = elec ? 1 / (1 + spd * .012) : 0; if (elec) { this.set(15, 900 + spd * 46, 6); this.set(16, 2400 + spd * 30, 2.5); }
       let pops = 0, hits = 0; for (let k = 0; k < 8; k++) { if (this.pT[k] < .25) pops |= 1 << k; if (this.hT[k] < .7) hits |= 1 << k; }
       for (let i = i0; i < i1; i++) {
         rpm += dr0; const nz = this.rnd() * 2 - 1; const rv = rpm / 60; this.rv += rv * dt; if (this.rv >= 720) this.rv -= 720;
@@ -76,7 +79,12 @@ class Eng extends AudioWorkletProcessor {
         if (sqz > .004) { this.s2 += (nz - this.s2) * .0025; const f1 = 720 + 260 * sqz + this.s2 * 900; this.s0 += f1 * dt; if (this.s0 >= 1) this.s0 -= 1; this.s1 += f1 * 1.507 * dt; if (this.s1 >= 1) this.s1 -= 1; gr += (Math.tanh(sn(this.s0) * 2.2) * .6 + sn(this.s1) * .35 + this.bp(11, nz) * .9) * .11 * sqz * (.75 + this.s2 * 4); }
         if (hum > .004) gr += this.bp(12, nz) * .20 * hum + this.bp(13, nz) * .035 * hum; const wi = this.bp(9, nz) * wV;
         let hh = 0; if (hits) for (let k = 0; k < 8; k++) if (hits & 1 << k) { const t = this.hT[k] += dt, q = this.hK[k]; hh += this.hA[k] * Math.exp(-t * (q === 2 ? 26 : q === 1 ? 9 : 14)) * Math.min(1, t * 900) * (q === 2 ? nz * .5 + sn(t * 143) * .3 : nz * (q ? .7 : .35) * Math.exp(-t * 10) + sn(t * (q ? 67 : 54) * Math.exp(-t * 5)) * .8); }
-        let mot = (a * (.34 + .4 * thr) + pop * .55) * on; this.lin += (mot - this.lin) * .32; this.lin2 += (this.lin - this.lin2) * .6; mot += ((two ? mot : this.lin2) * 1.15 - mot) * ins;
+        let mot = (a * (.34 + .4 * thr) + pop * .55) * on;
+        if (elec) { // silbido que sube con la velocidad y se endurece con el par: engrane de las reductoras delantera y traseras (desafinadas entre sí), segundo tren y conmutación del inversor
+          const M = this.m, w = spd * dt; this.el += (eT - this.el) * .0012; M[0] += w * 13.1; M[1] += w * 13.27; M[2] += w * 31.4; M[3] += w * 5.35; M[4] += (2900 + 520 * this.el) * dt; M[5] += w * .452; for (let k = 0; k < 6; k++) if (M[k] > 4096) M[k] -= 4096;
+          const wob = 1 + .10 * sn(M[5]), L_ = this.el; mot = 0;
+          ind = ((sn(M[0]) * .50 + sn(M[1]) * .44 + sn(M[0] * 2 + .1) * (.16 + .22 * L_) + sn(M[1] * 3 + .3) * (.05 + .16 * L_)) * wob * .19 + sn(M[2]) * (.030 + .055 * L_) * eH * 1.6 + (sn(M[3]) * .7 + sn(M[3] * 2 + .2) * .5) * (.05 + .13 * L_) + (eR ? sn(M[0] * 1.5) * .07 * L_ : 0) + this.bp(15, nz) * (.02 + .07 * L_)) * eA + sn(M[4] + .12 * sn(M[4] * .5)) * (.010 + .016 * L_ * (1 - eS)) + this.bp(16, nz) * .010 * (1 + 2 * L_);
+        } this.lin += (mot - this.lin) * .32; this.lin2 += (this.lin - this.lin2) * .6; mot += ((two ? mot : this.lin2) * 1.15 - mot) * ins;
         let y = (mot + ind * on + gr + wi + hh) * 1.05; const d = y - this.dcx + .9985 * this.dcy; this.dcx = y; this.dcy = d; y = Math.tanh(d); L[i] = y * .8; R[i] = (y * .93 + gr * .07 * nz) * .8;
       }
     }

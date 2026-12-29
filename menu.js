@@ -6,7 +6,7 @@ import { PROBE } from './probe.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ease = u => 1 - (1 - u) ** 3;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // color del estudio para cada coche
-const TONE = { ranger: '#28508c', maz: '#2b4a72', p911: '#4d6585', lc250: '#5f6a52', yaris: '#a3202b', i20n: '#b4501a', impreza: '#8f6a10', evo6: '#7a2436', l037: '#1f4a7d', p205: '#2c5f86', svj: '#2f6b4f', sterr: '#7d5a34', kart: '#8a6206', p919: '#3d4756' };
+const TONE = { svan: '#6a3a8c', one1: '#a8501c', ranger: '#28508c', maz: '#2b4a72', p911: '#4d6585', lc250: '#5f6a52', yaris: '#a3202b', i20n: '#b4501a', impreza: '#8f6a10', evo6: '#7a2436', l037: '#1f4a7d', p205: '#2c5f86', svj: '#2f6b4f', sterr: '#7d5a34', kart: '#8a6206', p919: '#3d4756' };
 const LV = [[90, 'Pareja perfecta'], [75, 'Se entienden muy bien'], [60, 'Buena pareja'], [45, 'Hay que trabajarlo'], [30, 'Le cuesta mucho'], [0, 'Solo para valientes']];
 const nf = v => v.toLocaleString('es-ES', { useGrouping: 'always' });
 // valor, texto y longitud de cada línea; más larga siempre es mejor
