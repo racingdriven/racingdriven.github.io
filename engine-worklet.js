@@ -25,7 +25,7 @@ class Eng extends AudioWorkletProcessor {
   static get parameterDescriptors() { return PN.map(name => ({ name, defaultValue: name === 'rpm' ? 1200 : 0, automationRate: 'k-rate' })); }
   constructor() {
     super(); this.S = new Float64Array(NP); this.S[0] = 1200; this.T = new Float64Array(NP); this.a = new Float64Array(NF); this.b = new Float64Array(NF); this.w = new Float64Array(NF); this.q = new Float64Array(NF).fill(1); this.dl = new Float64Array(8192); this.dp = 0; this.lp = 0; this.lp2 = 0;
-    this.ty = 0; this.want = 0; this.fade = 1; this.seed = 12345; this.ph = 0; this.cyl = 0; this.amp = 1; this.rv = 0; this.ps = 0; this.ep = 0; this.gp = 0; this.bov = 0; this.pt = 0; this.lim = 0; this.st = 0; this.sf = 2000; this.s0 = 0; this.s1 = 0; this.s2 = 0; this.lin = 0; this.lin2 = 0; this.dcx = 0; this.dcy = 0; this.skip = 0; this.cutP = 0; this.m = new Float64Array(6); this.el = 0; this.gl = 0;
+    this.ty = 0; this.want = 0; this.fade = 1; this.seed = 12345; this.ph = 0; this.cyl = 0; this.amp = 1; this.rv = 0; this.ps = 0; this.ep = 0; this.gp = 0; this.bov = 0; this.pt = 0; this.lim = 0; this.s0 = 0; this.s1 = 0; this.s2 = 0; this.lin = 0; this.lin2 = 0; this.dcx = 0; this.dcy = 0; this.skip = 0; this.cutP = 0; this.m = new Float64Array(6); this.el = 0; this.gl = 0;
     this.pT = new Float64Array(8).fill(9); this.pA = new Float64Array(8); this.pi = 0; this.hT = new Float64Array(8).fill(9); this.hA = new Float64Array(8); this.hK = new Uint8Array(8); this.hi = 0;
     this.port.onmessage = e => { const m = e.data; if (m.hit) { this.hi = (this.hi + 1) & 7; this.hT[this.hi] = 0; this.hA[this.hi] = m.hit; this.hK[this.hi] = m.k || 0; } else if (m.type !== undefined) this.want = m.type; };
   }
@@ -41,7 +41,7 @@ class Eng extends AudioWorkletProcessor {
       const Y = TY[this.ty], two = Y.two, die = Y.die, thr = S[1], boost = S[2], spd = S[3], grav = S[4], skid = S[5], sqz = S[6], hum = S[7], ins = S[8], on = S[9] * this.fade, r = S[0] / 8000, load = .32 + .68 * thr, na = Y.na, F = Y.f, dF = Y.df;
       const pw = two ? sst(6800, 10400, S[0]) * thr : 0, dr0 = (S[0] - r0) / (i1 - i0); let rpm = r0;
       this.set(0, F[0] + dF[0] * r, 1.4); this.set(1, F[1] + dF[1] * r, 2.2); this.set(2, F[2] + dF[2] * r, 2.4); this.set(3, F[3] + dF[3] * r, 2);
-      this.set(4, two ? 5200 : na ? 640 + 900 * r : 3800 + 3600 * boost, two ? 1.4 : na ? 1.3 : 5); this.set(5, 210 + spd * 5, .9); this.set(6, 1250 + spd * 14, .8); this.set(7, 700, .8); this.set(8, this.sf, 7); this.set(9, 420 + spd * 9, .7); this.set(10, 1500 + 1800 * this.bov, 1.6); this.set(11, 1250, 1.2); this.set(12, 120 + spd * 7, 1.1); this.set(13, 780 + spd * 9, 1.4); this.set(14, 380 + 120 * r, 1.1);
+      this.set(4, two ? 5200 : na ? 640 + 900 * r : 3800 + 3600 * boost, two ? 1.4 : na ? 1.3 : 5); this.set(5, 210 + spd * 5, .9); this.set(6, 1250 + spd * 14, .8); this.set(7, 700, .8); this.set(9, 420 + spd * 9, .7); this.set(10, 1500 + 1800 * this.bov, 1.6); this.set(11, 1250, 1.2); this.set(12, 120 + spd * 7, 1.1); this.set(13, 780 + spd * 9, 1.4); this.set(14, 380 + 120 * r, 1.1);
       if (T[10] > 1.5) this.lim = (this.lim + h * 17) % 1; else this.lim = 0; const gLim = T[10] > 1.5 ? (this.lim < .5 ? 1 : two ? .45 : .30) : 1, gCut = 1 - .72 * (S[10] > 1 ? 0 : S[10]);
       if (T[10] === 1 && !this.cutP && Y.bang && thr > .5 && S[0] > 4500) this.pop(Y.bang); this.cutP = T[10] === 1 ? 1 : 0;
       const ev = Y.ev ? Math.min(1, Math.abs(S[11]) * 1.2 + .06) * Math.min(1, spd / 9) * (S[11] < 0 ? .075 : .052) * (1 + .6 * ins) / (1 + spd * .006) : 0, D = Math.min(8000, 2 * Y.pipe / (two ? 480 : 400) * sr) | 0, kn = r > .5 ? 1 : .5 + r, fk = Y.n / 2, bl = Y.bl, tu = Y.tu, wV = .0000225 * spd * spd * (1 - ins * .3), whn = Math.min(.05, spd * .0011) * (.35 + .65 * thr) * Y.gw * (1 + ins), dec = two ? 7.5 - 2.5 * pw : 4.2 - 1.6 * load, nLev = two ? .12 + .30 * pw : .18 + .25 * load;
@@ -74,8 +74,8 @@ class Eng extends AudioWorkletProcessor {
         if (ev > .001) { this.ep += (180 + spd * 27) * dt; if (this.ep > 1024) this.ep -= 1024; ind += (sn(this.ep) * .5 + sn(this.ep * 2.01 + .1) * .30 + sn(this.ep * 3) * (S[11] < 0 ? .28 : .10)) * ev; }
         if (whn > 0) { this.gp += spd * (this.ty ? 7.4 : 9.6) * dt; if (this.gp > 1024) this.gp -= 1024; ind += (sn(this.gp) * .6 + sn(this.gp * 2) * .3) * whn; }
         let pop = 0; if (pops) for (let k = 0; k < 8; k++) if (pops & 1 << k) { const t = this.pT[k] += dt; pop += this.pA[k] * Math.exp(-t * (na ? 26 : 38)) * Math.min(1, t * 1500) * (nz * .8 + sn(t * (na ? 74 : 111)) * (na ? .95 : 1)) * .7; }
-        // rodadura: ruido grave, chinas contra los bajos, chirrido y zumbido de neumático
-        let gr = 0; if (grav > .002 || skid > .002) { gr = this.bp(5, nz) * .26 * grav + this.bp(6, nz) * .10 * grav + this.bp(7, nz) * .42 * skid; if (this.rnd() < (grav * spd * .55 + skid * 26) * dt) { this.st = .25 + this.rnd() * .5; this.sf = 1400 + this.rnd() * 3200; } } this.st *= .9965; gr += this.bp(8, this.st * nz) * .5;
+        // rodadura: ruido grave, chirrido y zumbido de neumático
+        let gr = 0; if (grav > .002 || skid > .002) { gr = this.bp(5, nz) * .26 * grav + this.bp(6, nz) * .10 * grav + this.bp(7, nz) * .42 * skid; }
         if (sqz > .004) { this.s2 += (nz - this.s2) * .0025; const f1 = 720 + 260 * sqz + this.s2 * 900; this.s0 += f1 * dt; if (this.s0 >= 1) this.s0 -= 1; this.s1 += f1 * 1.507 * dt; if (this.s1 >= 1) this.s1 -= 1; gr += (Math.tanh(sn(this.s0) * 2.2) * .6 + sn(this.s1) * .35 + this.bp(11, nz) * .9) * .11 * sqz * (.75 + this.s2 * 4); }
         if (hum > .004) gr += this.bp(12, nz) * .20 * hum + this.bp(13, nz) * .035 * hum; const wi = this.bp(9, nz) * wV;
         let hh = 0; if (hits) for (let k = 0; k < 8; k++) if (hits & 1 << k) { const t = this.hT[k] += dt, q = this.hK[k]; hh += this.hA[k] * Math.exp(-t * (q === 2 ? 26 : q === 1 ? 9 : 14)) * Math.min(1, t * 900) * (q === 2 ? nz * .5 + sn(t * 143) * .3 : nz * (q ? .7 : .35) * Math.exp(-t * 10) + sn(t * (q ? 67 : 54) * Math.exp(-t * 5)) * .8); }
@@ -88,7 +88,7 @@ class Eng extends AudioWorkletProcessor {
         let y = (mot + ind * on + gr + wi + hh) * 1.05; const d = y - this.dcx + .9985 * this.dcy; this.dcx = y; this.dcy = d; y = Math.tanh(d); L[i] = y * .8; R[i] = (y * .93 + gr * .07 * nz) * .8;
       }
     }
-    if (!(Math.abs(this.dcy) < 50)) { this.a.fill(0); this.b.fill(0); this.dl.fill(0); this.lp = this.lin = this.lin2 = this.dcx = this.dcy = this.s2 = this.st = 0; for (let i = 0; i < NP; i++) S[i] = T[i] === T[i] ? T[i] : 0; L.fill(0); R.fill(0); } // nunca se queda mudo por un número malo
+    if (!(Math.abs(this.dcy) < 50)) { this.a.fill(0); this.b.fill(0); this.dl.fill(0); this.lp = this.lin = this.lin2 = this.dcx = this.dcy = this.s2 = 0; for (let i = 0; i < NP; i++) S[i] = T[i] === T[i] ? T[i] : 0; L.fill(0); R.fill(0); } // nunca se queda mudo por un número malo
     return true;
   }
 }

@@ -27,8 +27,6 @@ export class Runner {
     if (this.ph === 'race') this.time(now, dt, x0, x, green);
     return thr;
   }
-  // toca subir marcha: cuentan las vueltas y también la velocidad de verdad, para no confundirse con el embrague o si patina
-  get up() { const c = this.c, u = c.c.shiftUp; return !c.auto && this.ph === 'race' && c.gear > 0 && c.gear < c.c.topV.length && c.shift <= 0 && c.rpm > u * .955 && c.fwd * c.ratio[c.gear - 1] / c.c.R * 30 / Math.PI > u * .90; }
   time(now, dt, x0, x, green) {
     const c = this.c, at = p => now - dt * clamp((x - p) / Math.max(1e-6, x - x0), 0, 1), cross = p => x0 < p && x >= p;
     if (this.tl === null && x > .3) { this.tl = at(.3); this.rt = this.tl - green; if (this.rt < 0) this.foul = 'roja'; }
